@@ -3,8 +3,10 @@ import random
 import time
 import logging
 import asyncio
+import signal
 
 from telethon import TelegramClient, events
+from telethon.sessions import StringSession
 from telethon.tl.custom import Button
 from telethon.tl.types import (
     DocumentAttributeSticker,
@@ -39,7 +41,12 @@ root.handlers = [fh, sh]
 logging.getLogger("telethon").setLevel(logging.WARNING)
 log = logging.getLogger("bot")
 
-bot = TelegramClient("bot_session", API_ID, API_HASH).start(bot_token=BOT_TOKEN)
+SESSION_STRING = os.environ.get("SESSION_STRING", "").strip()
+if SESSION_STRING:
+    bot = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
+else:
+    bot = TelegramClient("bot_session", API_ID, API_HASH)
+
 state = {}
 last_invalid = {}
 last_attack = {}
@@ -112,16 +119,16 @@ def parse_target(target: str):
     return t, None
 
 
-async def resolve_username(username: str):
+async def resolve_username_on(client, username: str):
     username = username.lstrip("@")
     for attempt in range(3):
         try:
-            return await bot.get_entity(username)
+            return await client.get_entity(username)
         except Exception:
             pass
         try:
             from telethon.tl.functions.contacts import ResolveUsernameRequest
-            res = await bot(ResolveUsernameRequest(username))
+            res = await client(ResolveUsernameRequest(username))
             if res.users:
                 return res.users[0]
             if res.chats:
@@ -130,6 +137,10 @@ async def resolve_username(username: str):
             pass
         await asyncio.sleep(1 + attempt)
     return None
+
+
+async def resolve_username(username: str):
+    return await resolve_username_on(bot, username)
 
 
 async def bot_is_admin_in(ch: str) -> bool:
@@ -171,7 +182,10 @@ async def send_join_prompt(chat_id: int, missing: list[str]):
     buttons.append([Button.inline("✅  Я подписался", b"check_sub")])
     await bot.send_message(
         chat_id,
-        "<b>🔒 Для использования бота подпишись на каналы:</b>",
+        "╭──────────────────────\n"
+        "│ 🔒 <b>Требуется подписка</b>\n"
+        "╰──────────────────────\n\n"
+        "Для использования бота подпишись на каналы:",
         buttons=buttons,
         parse_mode="html",
     )
@@ -179,14 +193,15 @@ async def send_join_prompt(chat_id: int, missing: list[str]):
 
 async def main_text():
     return (
-        "<b>⚡️ Snoser Panel</b>\n"
-        "──────────────\n"
-        "<b>🚀  Запуск</b> — отправить жалобы\n"
-        "<b>👤  Профиль</b> — подписка и статистика\n"
-        "<b>ℹ️  Информация</b> — методы и правила\n"
-        "<b>👥  Рефераль</b> — пригласить друзей\n"
-        "<b>🎟  Промокод</b> — активировать код\n"
-        "<b>🛒  Покупка</b> — продлить доступ"
+        "╭──────────────────────\n"
+        "│ ⚡️ <b>Snoser Panel</b>\n"
+        "╰──────────────────────\n\n"
+        "🚀 <b>Запуск</b> — отправить жалобы\n"
+        "👤 <b>Профиль</b> — подписка и статистика\n"
+        "ℹ️ <b>Информация</b> — методы и правила\n"
+        "👥 <b>Рефераль</b> — пригласить друзей\n"
+        "🎟 <b>Промокод</b> — активировать код\n"
+        "🛒 <b>Покупка</b> — продлить доступ"
     )
 
 
@@ -209,13 +224,22 @@ async def safe_edit(event, text, buttons=None):
         pass
 
 
+def valid_banners() -> list[str]:
+    banners = db.get_settings().get("banners", [])
+    out = []
+    for b in banners:
+        p = db.resolve_path(b)
+        if p and os.path.exists(p):
+            out.append(p)
+    return out
+
+
 async def send_main(event, edit=False):
     uid = event.sender_id
     is_adm = db.is_admin(uid, ADMIN_IDS)
     text = await main_text()
     markup = kb.main_menu(is_adm)
-    settings = db.get_settings()
-    banners = settings.get("banners", [])
+    banners = valid_banners()
 
     if isinstance(event, events.CallbackQuery.Event):
         if banners:
@@ -262,15 +286,17 @@ async def send_sticker(chat_id):
         except Exception as e:
             log.error("sticker doc send: %s", e)
 
-    if isinstance(st, str) and st and os.path.exists(st):
-        try:
-            await bot.send_file(
-                chat_id,
-                st,
-                attributes=[DocumentAttributeSticker(alt="", stickerset=InputStickerSetEmpty())],
-            )
-        except Exception as e:
-            log.error("sticker path send: %s", e)
+    if isinstance(st, str) and st:
+        p = db.resolve_path(st)
+        if os.path.exists(p):
+            try:
+                await bot.send_file(
+                    chat_id,
+                    p,
+                    attributes=[DocumentAttributeSticker(alt="", stickerset=InputStickerSetEmpty())],
+                )
+            except Exception as e:
+                log.error("sticker path send: %s", e)
 
 
 async def notify_user(uid: int, text: str):
@@ -343,17 +369,18 @@ async def cb_profile(event):
     sender = await event.get_sender()
     username = getattr(sender, "username", "") or ""
     cd = db.get_cooldown_left(uid)
-    cd_line = f"\n<b>└─ ⏳ Кулдаун: {fmt_cd(cd)}</b>" if cd > 0 else ""
+    cd_block = f"\n│ ⏳ Кулдаун: <b>{fmt_cd(cd)}</b>" if cd > 0 else ""
     text = (
-        "<b>👤 Профиль</b>\n"
-        "──────────────\n"
-        f"<b>└─ 🆔 ID: {uid}</b>\n"
-        f"<b>└─ 🔗 Username: @{username}</b>\n"
-        f"<b>└─ 💎 Подписка: {fmt_sub(uid)}</b>\n"
-        f"<b>└─ 👥 Рефералов: {u['referrals']}</b>\n"
-        f"<b>└─ 🚀 Запусков задач: {u['attacks']}</b>\n"
-        f"<b>└─ 📅 Регистрация: {fmt_reg(uid)}</b>"
-        f"{cd_line}"
+        "╭──────────────────────\n"
+        "│ 👤 <b>Профиль</b>\n"
+        "╰──────────────────────\n\n"
+        f"🆔 ID: <code>{uid}</code>\n"
+        f"🔗 Username: @{username}\n"
+        f"💎 Подписка: <b>{fmt_sub(uid)}</b>\n"
+        f"👥 Рефералов: <b>{u['referrals']}</b>\n"
+        f"🚀 Запусков: <b>{u['attacks']}</b>\n"
+        f"📅 Регистрация: <b>{fmt_reg(uid)}</b>"
+        f"{cd_block}"
     )
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"menu:main")]])
 
@@ -361,12 +388,13 @@ async def cb_profile(event):
 @bot.on(events.CallbackQuery(data=b"menu:info"))
 async def cb_info(event):
     text = (
-        "<b>ℹ️ Информация</b>\n"
-        "──────────────\n"
-        "<b>└─ Доступны методы: Бот, Снежный и Линк</b>\n"
-        "<b>└─ За каждые 7 рефералов: +1 день подписки</b>\n"
-        "<b>└─ После атаки: кулдаун 20 мин на все методы</b>\n\n"
-        f"<b>🔗 {INFO_URL}</b>"
+        "╭──────────────────────\n"
+        "│ ℹ️ <b>Информация</b>\n"
+        "╰──────────────────────\n\n"
+        "📡 Методы: <b>Бот</b>, <b>Снежный</b>, <b>Линк</b>\n"
+        "🎁 7 рефералов = <b>+1 день</b> подписки\n"
+        "⏳ После атаки — кулдаун <b>20 мин</b>\n\n"
+        f"🔗 {INFO_URL}"
     )
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"menu:main")]])
 
@@ -390,11 +418,12 @@ async def cb_attack(event):
         await event.answer(f"⏳ Кулдаун: {fmt_cd(cd)}", alert=True)
         return
     text = (
-        "<b>🚀 Выбор метода</b>\n"
-        "──────────────\n"
-        "<b>└─ 🤖 Бот — жалоба на бота</b>\n"
-        "<b>└─ 👤 Аккаунт — жалоба на аккаунт</b>\n"
-        "<b>└─ 🔗 Линк — жалоба на сообщение</b>"
+        "╭──────────────────────\n"
+        "│ 🚀 <b>Выбор метода</b>\n"
+        "╰──────────────────────\n\n"
+        "🤖 <b>Бот</b> — жалоба на бота\n"
+        "👤 <b>Аккаунт</b> — жалоба на аккаунт\n"
+        "🔗 <b>Линк</b> — жалоба на сообщение"
     )
     await safe_edit(event, text, kb.methods_menu())
 
@@ -404,9 +433,11 @@ async def cb_method(event):
     method = event.data.decode().split(":", 1)[1]
     labels = {"bot": "бота", "account": "аккаунт", "link": "сообщение"}
     text = (
-        f"<b>📁 Категории — жалоба на {labels.get(method, method)}</b>\n"
-        "──────────────\n"
-        "<b>└─ Выбери категорию нарушения:</b>"
+        f"╭──────────────────────\n"
+        f"│ 📁 <b>Категории</b>\n"
+        f"╰──────────────────────\n\n"
+        f"Жалоба на <b>{labels.get(method, method)}</b>\n"
+        f"Выбери категорию нарушения:"
     )
     await safe_edit(event, text, kb.categories_menu(method))
 
@@ -418,9 +449,10 @@ async def cb_category(event):
     cats = list(CATEGORIES.get(method, {}).keys())
     category = cats[idx]
     text = (
-        f"<b>{kb.cat_emoji(category)} {category}</b>\n"
-        "──────────────\n"
-        "<b>└─ Выбери подкатегорию:</b>"
+        f"╭──────────────────────\n"
+        f"│ {kb.cat_emoji(category)} <b>{category}</b>\n"
+        f"╰──────────────────────\n\n"
+        f"Выбери подкатегорию:"
     )
     await safe_edit(event, text, kb.subcategories_menu(method, idx))
 
@@ -438,10 +470,11 @@ async def cb_sub(event):
     state[uid] = {"method": method, "category": category, "sub": sub, "await": "target"}
 
     text = (
-        "<b>🎯 Цель атаки</b>\n"
-        "──────────────\n"
-        f"<b>└─ 📁 Путь: {category} → {sub}</b>\n\n"
-        "<b>└─ Отправь ссылку или @юзернейм:</b>"
+        "╭──────────────────────\n"
+        "│ 🎯 <b>Цель атаки</b>\n"
+        "╰──────────────────────\n\n"
+        f"📁 Путь: <b>{category} → {sub}</b>\n\n"
+        "Отправь ссылку или @юзернейм:"
     )
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"menu:attack")]])
 
@@ -484,12 +517,13 @@ async def on_text(event):
 
         total_sessions = len(list_sessions())
         msg = await event.reply(
-            "<b>⏳ Атака запущена</b>\n"
-            "──────────────\n"
-            f"<b>└─ 🎯 Цель: {text}</b>\n"
-            f"<b>└─ 📁 Путь: {category} → {sub}</b>\n"
-            f"<b>└─ 📦 Сессий: {total_sessions}</b>\n\n"
-            f"<b>└─ Прогресс: {progress_bar(0, total_sessions)}</b>",
+            "╭──────────────────────\n"
+            "│ ⏳ <b>Атака запущена</b>\n"
+            "╰──────────────────────\n\n"
+            f"🎯 Цель: <code>{text}</code>\n"
+            f"📁 Путь: <b>{category} → {sub}</b>\n"
+            f"📦 Сессий: <b>{total_sessions}</b>\n\n"
+            f"<b>Прогресс: {progress_bar(0, total_sessions)}</b>",
             parse_mode="html",
         )
 
@@ -497,18 +531,19 @@ async def on_text(event):
 
         async def on_progress(done, total):
             now = time.time()
-            if now - last_edit["ts"] < 1.5 and done < total:
+            if now - last_edit["ts"] < 1.0 and done < total:
                 return
             last_edit["ts"] = now
             try:
                 await msg.edit(
-                    "<b>⏳ Атака идёт...</b>\n"
-                    "──────────────\n"
-                    f"<b>└─ 🎯 Цель: {text}</b>\n"
-                    f"<b>└─ 📁 Путь: {category} → {sub}</b>\n"
-                    f"<b>└─ 📦 Сессий: {total}</b>\n\n"
-                    f"<b>└─ Прогресс: {progress_bar(done, total)}</b>\n"
-                    f"<b>└─ Готово: {done}/{total}</b>",
+                    "╭──────────────────────\n"
+                    "│ ⏳ <b>Атака идёт...</b>\n"
+                    "╰──────────────────────\n\n"
+                    f"🎯 Цель: <code>{text}</code>\n"
+                    f"📁 Путь: <b>{category} → {sub}</b>\n"
+                    f"📦 Сессий: <b>{total}</b>\n\n"
+                    f"<b>Прогресс: {progress_bar(done, total)}</b>\n"
+                    f"Готово: <b>{done}/{total}</b>",
                     parse_mode="html",
                 )
             except Exception:
@@ -521,15 +556,16 @@ async def on_text(event):
         db.add_worker_record(text, method, category, sub, uid)
 
         result = (
-            "<b>✅ Атака завершена</b>\n"
-            "──────────────\n"
-            f"<b>└─ 🎯 Цель: {text}</b>\n"
-            f"<b>└─ 📁 Путь: {category} → {sub}</b>\n"
-            f"<b>└─ 📦 Сессий: {counters['total']}</b>\n\n"
-            f"<b>└─ 📊 Успешно: {counters['success']}</b>\n"
-            f"<b>└─ ❌ Ошибок: {counters['failed']}</b>\n"
-            f"<b>└─ 📈 Всего: {counters['total_attempts']}</b>\n\n"
-            "<b>└─ Причина ошибок — в логах</b>"
+            "╭──────────────────────\n"
+            "│ ✅ <b>Атака завершена</b>\n"
+            "╰──────────────────────\n\n"
+            f"🎯 Цель: <code>{text}</code>\n"
+            f"📁 Путь: <b>{category} → {sub}</b>\n"
+            f"📦 Сессий: <b>{counters['total']}</b>\n\n"
+            f"📊 Успешно: <b>{counters['success']}</b>\n"
+            f"❌ Ошибок: <b>{counters['failed']}</b>\n"
+            f"📈 Всего: <b>{counters['total_attempts']}</b>\n\n"
+            "<i>Причина ошибок — в логах</i>"
         )
         buttons = [
             [Button.inline("📡 Поставить на мониторинг", b"monitor_add")],
@@ -537,35 +573,112 @@ async def on_text(event):
         ]
         await msg.edit(result, buttons=buttons, parse_mode="html")
 
-        plain_lines = []
+        rows_html = []
         for ln in counters["lines"]:
             status = ln["status"]
             reason = ln["reason"]
             if status == "ok":
+                color = "#22c55e"
                 mark = "✅ доставлено"
             elif status == "skip":
+                color = "#f59e0b"
                 mark = f"⚠️ пропуск: {reason}"
             elif status == "flood":
+                color = "#3b82f6"
                 mark = f"⏳ флуд: {reason}"
             elif status == "dead":
+                color = "#6b7280"
                 mark = f"💀 мёртвая: {reason}"
             else:
+                color = "#ef4444"
                 mark = f"❌ ошибка: {reason}"
-            plain_lines.append(
-                f"[{status:<4}] {ln['session']} ({ln['time']}) — {mark} | ok={ln['ok']} fail={ln['fail']}"
+            rows_html.append(
+                f"<tr>"
+                f"<td style='color:{color};font-weight:bold'>{status}</td>"
+                f"<td>{ln['session']}</td>"
+                f"<td>{ln['time']}</td>"
+                f"<td style='color:{color}'>{mark}</td>"
+                f"<td>{ln['ok']}</td>"
+                f"<td>{ln['fail']}</td>"
+                f"</tr>"
             )
 
-        plain = (
-            f"target: {counters['target']}\n"
-            f"reason: {counters['reason']}\n"
-            f"total sessions: {counters['total']}\n"
-            f"success: {counters['success']}  failed: {counters['failed']}  total: {counters['total_attempts']}\n"
-            f"ok: {counters['ok']}  dead: {counters['dead']}  flood: {counters['flood']}  err: {counters['err']}  skip: {counters['skip']}\n"
-            "------------------------------------------------------------\n"
-            + "\n".join(plain_lines)
-        )
+        html = f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Лог атаки — {counters['target']}</title>
+<style>
+  body {{
+    background: #0b0f17;
+    color: #e5e7eb;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 24px;
+  }}
+  h1 {{ font-size: 20px; margin-bottom: 4px; color: #f9fafb; }}
+  .meta {{ color: #9ca3af; font-size: 14px; margin-bottom: 16px; }}
+  .meta b {{ color: #f9fafb; }}
+  table {{
+    width: 100%;
+    border-collapse: collapse;
+    background: #111827;
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 14px;
+  }}
+  th {{
+    background: #1f2937;
+    color: #93c5fd;
+    padding: 10px;
+    text-align: left;
+    font-weight: 600;
+  }}
+  td {{
+    padding: 10px;
+    border-top: 1px solid #1f2937;
+  }}
+  tr:hover {{ background: #1a2233; }}
+  .summary {{
+    display: flex;
+    gap: 24px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }}
+  .summary div {{
+    background: #111827;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+  }}
+  .summary b {{ color: #93c5fd; font-size: 16px; }}
+</style>
+</head>
+<body>
+<h1>🎯 Лог атаки</h1>
+<div class="meta">Цель: <b>{counters['target']}</b> · Путь: <b>{counters['reason']}</b></div>
+<div class="summary">
+  <div>Всего сессий: <b>{counters['total']}</b></div>
+  <div>Успешно: <b style="color:#22c55e">{counters['success']}</b></div>
+  <div>Ошибок: <b style="color:#ef4444">{counters['failed']}</b></div>
+  <div>Попыток: <b>{counters['total_attempts']}</b></div>
+  <div>ok: <b>{counters['ok']}</b> · err: <b>{counters['err']}</b> · skip: <b>{counters['skip']}</b> · flood: <b>{counters['flood']}</b> · dead: <b>{counters['dead']}</b></div>
+</div>
+<table>
+<tr>
+  <th>Статус</th>
+  <th>Сессия</th>
+  <th>Время</th>
+  <th>Причина / результат</th>
+  <th>OK</th>
+  <th>FAIL</th>
+</tr>
+{''.join(rows_html)}
+</table>
+</body>
+</html>"""
+
         path = BASE_DIR / "attack_log.html"
-        path.write_text(plain, encoding="utf-8")
+        path.write_text(html, encoding="utf-8")
         await bot.send_file(
             event.chat_id,
             str(path),
@@ -587,7 +700,7 @@ async def on_text(event):
             return
         state[uid] = {"await": "admin_days", "target_uid": target}
         await event.reply(
-            f"<b>👤 ID: {target}</b>\n\n<b>└─ Выбери срок подписки:</b>",
+            f"<b>👤 ID: {target}</b>\n\n<b>Выбери срок подписки:</b>",
             buttons=kb.give_days_menu(target),
             parse_mode="html",
         )
@@ -611,14 +724,21 @@ async def on_text(event):
 
     if action == "admin_promo":
         parts = text.split()
-        if len(parts) != 2 or not parts[1].isdigit():
-            await event.reply("<b>⚠️ Формат: КОД ДНЕЙ</b>", parse_mode="html")
+        if len(parts) != 3:
+            await event.reply("<b>⚠️ Формат: КОД ДНЕЙ ЛИМИТ</b>", parse_mode="html")
             return
-        db.create_promo(parts[0].upper(), int(parts[1]))
+        code = parts[0].upper()
+        if not parts[1].isdigit() or not parts[2].isdigit():
+            await event.reply("<b>⚠️ Дни и лимит должны быть числами.</b>", parse_mode="html")
+            return
+        days = int(parts[1])
+        limit = int(parts[2])
+        db.create_promo(code, days, limit)
         await event.reply(
-            f"<b>🎟 Промокод создан</b>\n\n"
-            f"<b>└─ 🔑 Код: {parts[0].upper()}</b>\n"
-            f"<b>└─ 📅 Дней: {parts[1]}</b>",
+            f"<b>🎟 Промокод создан</b>\n"
+            f"🔑 Код: <code>{code}</code>\n"
+            f"📅 Дней: <b>{days}</b>\n"
+            f"🔢 Лимит активаций: <b>{limit}</b>",
             parse_mode="html",
         )
         state.pop(uid, None)
@@ -628,7 +748,7 @@ async def on_text(event):
         db.add_channel(text)
         await event.reply(
             "<b>✅ Канал добавлен</b>\n\n"
-            "<b>Формат:</b> <code>-100xxxxxxxxxx|https://t.me/+xxxx</code>",
+            "Формат: <code>-100xxxxxxxxxx|https://t.me/+xxxx</code>",
             parse_mode="html",
         )
         state.pop(uid, None)
@@ -657,8 +777,8 @@ async def cb_givedays(event):
     await safe_edit(
         event,
         f"<b>✅ Подписка выдана</b>\n\n"
-        f"<b>└─ 👤 ID: {target}</b>\n"
-        f"<b>└─ 📅 Срок: {label}</b>",
+        f"👤 ID: <code>{target}</code>\n"
+        f"📅 Срок: <b>{label}</b>",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
     await notify_user(target, f"💎 Вам выдана подписка: {label}")
@@ -676,9 +796,9 @@ async def cb_monitor_add(event):
     await safe_edit(
         event,
         f"<b>📡 Мониторинг поставлен</b>\n\n"
-        f"<b>└─ 🎯 Цель: {att['target']}</b>\n"
-        f"<b>└─ 📁 Путь: {att['category']} → {att['sub']}</b>\n"
-        "<b>└─ Проверка каждые 10 минут</b>",
+        f"🎯 Цель: <code>{att['target']}</code>\n"
+        f"📁 Путь: <b>{att['category']} → {att['sub']}</b>\n\n"
+        "Проверка каждые <b>10 минут</b>",
         [
             [Button.inline("🗑 Убрать мониторинг", f"monitor_del:{att['target']}".encode()[:64])],
             [Button.inline("◀️  Назад", b"menu:attack")],
@@ -693,7 +813,8 @@ async def cb_monitor_del(event):
     await event.answer("✅ Мониторинг убран", alert=True)
     await safe_edit(
         event,
-        f"<b>🗑 Мониторинг убран</b>\n\n<b>└─ 🎯 Цель: {target}</b>",
+        f"<b>🗑 Мониторинг убран</b>\n\n"
+        f"🎯 Цель: <code>{target}</code>",
         [[Button.inline("◀️  Назад", b"menu:attack")]],
     )
 
@@ -704,7 +825,7 @@ async def cb_promo(event):
     await safe_edit(
         event,
         "<b>🎟 Активация промокода</b>\n\n"
-        "<b>└─ Отправь код в чат:</b>",
+        "Отправь код в чат:",
         [[Button.inline("◀️  Назад", b"menu:main")]],
     )
 
@@ -716,22 +837,29 @@ async def cb_ref(event):
     link = f"https://t.me/{me.username}?start=ref_{uid}"
     u = db.get_user(uid)
     text = (
-        "<b>👥 Реферальная система</b>\n"
-        "──────────────\n"
-        f"<b>└─ 👥 Приглашено: {u['referrals']}</b>\n"
-        "<b>└─ 🎁 За каждые 7 рефералов: +1 день</b>\n\n"
-        f"<b>🔗 {link}</b>"
+        "╭──────────────────────\n"
+        "│ 👥 <b>Реферальная система</b>\n"
+        "╰──────────────────────\n\n"
+        f"👥 Приглашено: <b>{u['referrals']}</b>\n"
+        "🎁 За каждые 7 рефералов: <b>+1 день</b>\n\n"
+        f"🔗 <code>{link}</code>"
     )
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"menu:main")]])
 
 
 @bot.on(events.CallbackQuery(data=b"menu:buy"))
 async def cb_buy(event):
-    lines = ["<b>🛒 Покупка подписки</b>", "──────────────", ""]
+    lines = [
+        "╭──────────────────────",
+        "│ 🛒 <b>Покупка подписки</b>",
+        "╰──────────────────────",
+        "",
+    ]
     for label, stars, usd, _ in BUY_TIERS:
-        lines.append(f"<b>└─ {label} — ⭐️ {stars} / {usd}</b>")
+        lines.append(f"• {label} — <b>⭐️ {stars}</b> / <b>{usd}</b>")
     lines.append("")
-    lines.append(f"<b>Оплата в 💵 USDT через xrocket, stars/gram/₽ через {PAYMENT_CONTACT}</b>")
+    lines.append("💵 USDT — <b>xrocket</b>")
+    lines.append(f"⭐️ stars, gram, ₽ — <b>{PAYMENT_CONTACT}</b>")
     text = "\n".join(lines)
     await safe_edit(event, text, kb.buy_menu())
 
@@ -742,8 +870,8 @@ async def cb_buy_tier(event):
     label, stars, usd, link = BUY_TIERS[idx]
     text = (
         f"<b>🧾 Счёт для покупки на {label}</b>\n\n"
-        f"<b>💵 К оплате: {usd}</b>\n\n"
-        f"<b>🔗 {link}</b>"
+        f"💵 К оплате: <b>{usd}</b>\n\n"
+        f"🔗 {link}"
     )
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"menu:buy")]])
 
@@ -763,19 +891,20 @@ async def cb_admin(event):
     banned = sum(1 for u in users.values() if u.get("banned"))
     sessions = len(list_sessions())
     settings = db.get_settings()
-    banners = len(settings.get("banners", []))
+    banners = len(valid_banners())
     channels = len(settings.get("channels", []))
     monitors = len(settings.get("monitors", {}))
     workers = len(settings.get("workers", []))
     op_on = "вкл" if settings.get("op_enabled", True) else "выкл"
     text = (
-        "<b>👑 Админ-панель</b>\n"
-        "──────────────\n"
-        f"<b>└─ 👥 Юзеров: {total} (акт. подписок: {active}, в бане: {banned})</b>\n"
-        f"<b>└─ 🗂 Сессий: {sessions}</b>\n"
-        f"<b>└─ 📋 Задачи: {workers}</b>\n"
-        f"<b>└─ 📡 Мониторингов: {monitors}</b>\n"
-        f"<b>└─ 🖼 Баннеров: {banners}/7 | Каналов: {channels} | ОП: {op_on}</b>"
+        "╭──────────────────────\n"
+        "│ 👑 <b>Админ-панель</b>\n"
+        "╰──────────────────────\n\n"
+        f"👥 Юзеров: <b>{total}</b> (акт. <b>{active}</b>, бан: <b>{banned}</b>)\n"
+        f"🗂 Сессий: <b>{sessions}</b>\n"
+        f"📋 Задачи: <b>{workers}</b>\n"
+        f"📡 Мониторинги: <b>{monitors}</b>\n"
+        f"🖼 Баннеры: <b>{banners}/7</b> | Каналы: <b>{channels}</b> | ОП: <b>{op_on}</b>"
     )
     await safe_edit(event, text, kb.admin_menu())
 
@@ -788,7 +917,7 @@ async def cb_give_sub(event):
     await safe_edit(
         event,
         "<b>➕ Выдать подписку</b>\n\n"
-        "<b>└─ Введи ID пользователя:</b>",
+        "Введи ID пользователя:",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
 
@@ -801,7 +930,7 @@ async def cb_revoke_sub(event):
     await safe_edit(
         event,
         "<b>➖ Забрать подписку</b>\n\n"
-        "<b>└─ Введи ID пользователя:</b>",
+        "Введи ID пользователя:",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
 
@@ -814,7 +943,7 @@ async def cb_make_admin(event):
     await safe_edit(
         event,
         "<b>👑 Выдать Админа</b>\n\n"
-        "<b>└─ Введи ID пользователя:</b>",
+        "Введи ID пользователя:",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
 
@@ -827,7 +956,7 @@ async def cb_admin_promo(event):
     await safe_edit(
         event,
         "<b>🎟 Создание промокода</b>\n\n"
-        "<b>└─ Введи в формате: КОД ДНЕЙ</b>",
+        "Введи в формате: <code>КОД ДНЕЙ ЛИМИТ</code>",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
 
@@ -838,9 +967,9 @@ async def cb_users(event):
         return
     users = db.all_users()
     if not users:
-        text = "<b>👥 Юзеры</b>\n\n<b>└─ Пусто.</b>"
+        text = "<b>👥 Юзеры</b>\n\nПусто."
     else:
-        lines = []
+        lines = ["<b>👥 Юзеры</b>", ""]
         for uid_s in list(users.keys())[:50]:
             uid = int(uid_s)
             u = db.get_user(uid)
@@ -848,10 +977,10 @@ async def cb_users(event):
             adm = " 👑" if u.get("is_admin") else ""
             sub = fmt_sub(uid)
             reg = fmt_reg(uid)
-            lines.append(f"<b>└─ {uid_s}{uname}{adm} — {sub} | рег. {reg}</b>")
-        text = "<b>👥 Юзеры</b>\n\n" + "\n".join(lines)
+            lines.append(f"• {uid_s}{uname}{adm} — <b>{sub}</b> | рег. {reg}")
+        text = "\n".join(lines)
     if len(text) > 3500:
-        text = text[:3500] + "\n<b>└─ ...обрезано</b>"
+        text = text[:3500] + "\n...обрезано"
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
 
 
@@ -861,12 +990,14 @@ async def cb_sessions(event):
         return
     ss = list_sessions()
     if not ss:
-        text = "<b>📦 Сессии</b>\n\n<b>└─ Пусто.</b>"
+        text = "<b>📦 Сессии</b>\n\nПусто."
     else:
-        lines = [f"<b>└─ {s.stem}</b>" for s in ss]
-        text = f"<b>📦 Сессии ({len(ss)})</b>\n\n" + "\n".join(lines)
+        lines = [f"<b>📦 Сессии ({len(ss)})</b>", ""]
+        for s in ss:
+            lines.append(f"• <code>{s.stem}</code>")
+        text = "\n".join(lines)
     if len(text) > 3500:
-        text = text[:3500] + "\n<b>└─ ...обрезано</b>"
+        text = text[:3500] + "\n...обрезано"
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
 
 
@@ -877,9 +1008,9 @@ async def cb_check_sessions(event):
     await safe_edit(event, "<b>⏳ Проверка сессий...</b>", [[Button.inline("◀️  Назад", b"admin:main")]])
     invalid, summary = await check_all_sessions_valid()
     last_invalid[event.sender_id] = [p.name for p in invalid]
-    text = "<b>✅ Проверка сессий</b>\n\n" + "\n".join(f"<b>{s}</b>" for s in summary)
+    text = "<b>✅ Проверка сессий</b>\n\n" + "\n".join(summary)
     if len(text) > 3500:
-        text = text[:3500] + "\n<b>└─ ...обрезано</b>"
+        text = text[:3500] + "\n...обрезано"
     buttons = []
     if invalid:
         buttons.append([Button.inline(f"🗑 Удалить невалидные ({len(invalid)})", b"admin:del_invalid")])
@@ -918,9 +1049,9 @@ async def cb_check_spam(event):
         return
     await safe_edit(event, "<b>⏳ Проверка SpamBot...</b>", [[Button.inline("◀️  Назад", b"admin:main")]])
     summary = await check_all_sessions_spam()
-    text = "<b>🚫 Проверка СБ</b>\n\n" + "\n".join(f"<b>{s}</b>" for s in summary)
+    text = "<b>🚫 Проверка СБ</b>\n\n" + "\n".join(summary)
     if len(text) > 3500:
-        text = text[:3500] + "\n<b>└─ ...обрезано</b>"
+        text = text[:3500] + "\n...обрезано"
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
 
 
@@ -931,7 +1062,7 @@ async def cb_logs(event):
     if not LOG_FILE.exists():
         await safe_edit(
             event,
-            "<b>📄 Логи</b>\n\n<b>└─ Пусто.</b>",
+            "<b>📄 Логи</b>\n\nПусто.",
             [[Button.inline("◀️  Назад", b"admin:main")]],
         )
         return
@@ -959,7 +1090,7 @@ async def cb_banner(event):
     await safe_edit(
         event,
         "<b>🖼 Баннер для меню</b>\n\n"
-        "<b>└─ Отправь фото в чат — сохраню как баннер.</b>",
+        "Отправь фото в чат — сохраню как баннер.",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
 
@@ -972,7 +1103,7 @@ async def cb_sticker(event):
     await safe_edit(
         event,
         "<b>🎨 Стикер приветствия</b>\n\n"
-        "<b>└─ Отправь стикер в чат — сохраню его.</b>",
+        "Отправь стикер в чат — сохраню его.",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
 
@@ -1024,7 +1155,8 @@ async def on_media(event):
         try:
             path = BANNERS_DIR / f"banner_{int(time.time())}.jpg"
             await event.download_media(str(path))
-            count = db.add_banner(str(path))
+            rel = f"banners/{path.name}"
+            count = db.add_banner(rel)
             await event.reply(f"<b>✅ Баннер сохранён (всего: {count})</b>", parse_mode="html")
         except Exception as e:
             log.error("banner save: %s", e)
@@ -1038,8 +1170,13 @@ async def cb_channels(event):
     if not admin_only(event):
         return
     channels = db.get_settings().get("channels", [])
-    lines = [f"<b>└─ {ch}</b>" for ch in channels] or ["<b>└─ Пусто.</b>"]
-    text = "<b>📢 Каналы (ОП)</b>\n\n" + "\n".join(lines)
+    lines = ["<b>📢 Каналы (ОП)</b>", ""]
+    if channels:
+        for ch in channels:
+            lines.append(f"• {ch}")
+    else:
+        lines.append("Пусто.")
+    text = "\n".join(lines)
     buttons = [[Button.inline("➕  Добавить канал", b"admin:ch_add")]]
     buttons.append([Button.inline("🔄  Вкл/Выкл ОП", b"admin:op_toggle")])
     buttons.append([Button.inline("✏️  Текст кнопки ОП", b"admin:op_btn_text")])
@@ -1068,7 +1205,7 @@ async def cb_op_btn_text(event):
     await safe_edit(
         event,
         "<b>✏️ Текст кнопки ОП</b>\n\n"
-        "<b>└─ Отправь новый текст (например: 📢 Подписаться):</b>",
+        "Отправь новый текст (например: 📢 Подписаться):",
         [[Button.inline("◀️  Назад", b"admin:channels")]],
     )
 
@@ -1081,13 +1218,13 @@ async def cb_op_check(event):
     if not channels:
         await event.answer("Каналов нет.", alert=True)
         return
-    lines = []
+    lines = ["<b>🔍 Права бота в каналах</b>", ""]
     for ch in channels:
         ok = await bot_is_admin_in(ch)
-        lines.append(f"<b>└─ {ch} — {'✅ админ' if ok else '❌ не админ'}</b>")
+        lines.append(f"• {ch} — {'✅ админ' if ok else '❌ не админ'}")
     await safe_edit(
         event,
-        "<b>🔍 Права бота в каналах</b>\n\n" + "\n".join(lines),
+        "\n".join(lines),
         [[Button.inline("◀️  Назад", b"admin:channels")]],
     )
 
@@ -1100,7 +1237,7 @@ async def cb_ch_add(event):
     await safe_edit(
         event,
         "<b>➕ Добавить канал</b>\n\n"
-        "<b>└─ Формат: <code>-100xxxxxxxxxx|https://t.me/+xxxx</code></b>",
+        "Формат: <code>-100xxxxxxxxxx|https://t.me/+xxxx</code>",
         [[Button.inline("◀️  Назад", b"admin:channels")]],
     )
 
@@ -1120,20 +1257,20 @@ async def cb_monitors(event):
         return
     monitors = db.get_settings().get("monitors", {})
     if not monitors:
-        text = "<b>📡 Мониторинги</b>\n\n<b>└─ Пусто.</b>"
+        text = "<b>📡 Мониторинги</b>\n\nПусто."
         buttons = [[Button.inline("◀️  Назад", b"admin:main")]]
     else:
-        lines = []
+        lines = [f"<b>📡 Мониторинги ({len(monitors)})</b>", ""]
         buttons = []
         for i, (target, m) in enumerate(monitors.items()):
             lines.append(
-                f"<b>└─ {target} — {'✅ жив' if m.get('alive') else '❌ мёртв'} | by <code>{m.get('by')}</code></b>"
+                f"• {target} — {'✅ жив' if m.get('alive') else '❌ мёртв'} | by <code>{m.get('by')}</code>"
             )
             buttons.append([Button.inline(f"🗑 Убрать {target[:20]}", f"monitor_del:{target}".encode()[:64])])
-        text = f"<b>📡 Мониторинги ({len(monitors)})</b>\n\n" + "\n".join(lines)
+        text = "\n".join(lines)
         buttons.append([Button.inline("◀️  Назад", b"admin:main")])
     if len(text) > 3500:
-        text = text[:3500] + "\n<b>└─ ...обрезано</b>"
+        text = text[:3500] + "\n...обрезано"
     await safe_edit(event, text, buttons)
 
 
@@ -1143,33 +1280,56 @@ async def cb_workers(event):
         return
     workers = db.get_settings().get("workers", [])
     if not workers:
-        text = "<b>📋 Воркеры</b>\n\n<b>└─ Пусто.</b>"
+        text = "<b>📋 Воркеры</b>\n\nПусто."
     else:
-        lines = []
+        lines = [f"<b>📋 Воркеры (последние {len(workers[-30:])})</b>", ""]
         for w in workers[-30:]:
             lines.append(
-                f"<b>└─ 🎯 {w['target']} — {fmt_time(w['time'])} | by <code>{w['by']}</code></b>"
+                f"• 🎯 {w['target']} — {fmt_time(w['time'])} | by <code>{w['by']}</code>"
             )
-        text = f"<b>📋 Воркеры (последние {len(lines)})</b>\n\n" + "\n".join(lines)
+        text = "\n".join(lines)
     if len(text) > 3500:
-        text = text[:3500] + "\n<b>└─ ...обрезано</b>"
+        text = text[:3500] + "\n...обрезано"
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
 
 
 async def check_target_alive(target: str, method: str) -> bool:
-    try:
-        username, msg_id = parse_target(target)
-        if not username:
-            return True
-        entity = await resolve_username(username)
-        if not entity:
-            return True
-        if msg_id:
-            msgs = await bot.get_messages(entity, ids=msg_id)
-            return bool(msgs)
+    from telethon import TelegramClient
+    from config import API_ID, API_HASH
+
+    username, msg_id = parse_target(target)
+    if not username:
         return True
-    except Exception:
+
+    sessions = list_sessions()
+    if not sessions:
         return True
+
+    for s in sessions[:5]:
+        client = TelegramClient(str(s), API_ID, API_HASH)
+        try:
+            await client.connect()
+            if not await client.is_user_authorized():
+                await client.disconnect()
+                continue
+            entity = await resolve_username_on(client, username)
+            if not entity:
+                continue
+            if msg_id:
+                msgs = await client.get_messages(entity, ids=msg_id)
+                alive = bool(msgs)
+            else:
+                alive = True
+            await client.disconnect()
+            return alive
+        except Exception:
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
+            continue
+
+    return True
 
 
 async def monitor_loop():
@@ -1180,24 +1340,46 @@ async def monitor_loop():
             continue
         for target, m in list(monitors.items()):
             alive = await check_target_alive(target, m.get("method", "link"))
-            prev = m.get("alive", True)
             m["alive"] = alive
             m["last_check"] = int(time.time())
-            if not alive and prev:
+            if not alive and m.get("notified") != True:
                 try:
                     await bot.send_message(
                         m["by"],
                         f"<b>❌ Цель умерла:</b> <code>{target}</code>",
                         parse_mode="html",
                     )
+                    m["notified"] = True
                 except Exception:
                     pass
+            if alive:
+                m["notified"] = False
             monitors[target] = m
             db.set_setting("monitors", monitors)
 
 
-if __name__ == "__main__":
+async def run_bot():
+    delay = int(os.environ.get("TELEGRAM_STARTUP_DELAY", "60"))
+    if delay > 0:
+        print(f"⏳ Ждём {delay} секунд перед подключением...")
+        await asyncio.sleep(delay)
+    await bot.start(bot_token=BOT_TOKEN)
     print("Бот запущен")
-    loop = asyncio.get_event_loop()
-    loop.create_task(monitor_loop())
-    bot.run_until_disconnected()
+    asyncio.create_task(monitor_loop())
+    await bot.run_until_disconnected()
+
+
+def handle_sigterm(signum, frame):
+    print("SIGTERM получен, отключаемся...")
+    try:
+        bot.loop.create_task(bot.disconnect())
+    except Exception:
+        pass
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, handle_sigterm)
+    try:
+        bot.loop.run_until_complete(run_bot())
+    except KeyboardInterrupt:
+        print("Остановлено пользователем")
