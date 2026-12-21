@@ -99,7 +99,6 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         keys = CAT_KEYS.get(category, (category.lower(),))
         opt = next((o for o in step1.options if any(k in o.text.lower() for k in keys)), None)
         if not opt:
-            # fallback: берём первую опцию, если категория не распознана
             if step1.options:
                 opt = step1.options[0]
             else:
@@ -134,7 +133,7 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         return False, s[:120], "err"
 
 
-def progress_bar(done: int, total: int, width: int = 10) -> str:
+def progress_bar(done: int, total: int, width: int = 12) -> str:
     if total <= 0:
         return "░" * width + " 0%"
     filled = int(width * done / total)
@@ -143,92 +142,139 @@ def progress_bar(done: int, total: int, width: int = 10) -> str:
     return f"{bar} {pct}%"
 
 
-async def _worker(proxy, session_path, target, method, category, sub, counters, lock, sem):
+async def _worker(session_path, target, method, category, sub, counters, lock, sem, on_progress, total_sessions):
     async with sem:
         name = session_path.stem
-        label = proxy_label(proxy)
-        proxy_dict = proxy_to_dict(proxy)
+        proxies = load_proxies()
+        if not proxies:
+            async with lock:
+                counters["failed"] += REPORTS_PER_SESSION
+                counters["total_attempts"] += REPORTS_PER_SESSION
+                counters["total"] += 1
+                counters["err"] += 1
+                counters["done"] += 1
+                counters["lines"].append({
+                    "time": time.strftime("%H:%M:%S"),
+                    "session": name,
+                    "status": "err",
+                    "reason": "нет прокси",
+                    "ok": 0,
+                    "fail": REPORTS_PER_SESSION,
+                })
+                done_now = counters["done"]
+            if on_progress:
+                try:
+                    await on_progress(done_now, total_sessions)
+                except Exception:
+                    pass
+            return
 
-        client = TelegramClient(
-            str(SESSIONS_DIR / name),
-            API_ID, API_HASH,
-            proxy=proxy_dict,
-            connection_retries=2, retry_delay=2, timeout=20,
-        )
+        random.shuffle(proxies)
+
         ok_count = 0
         fail_count = 0
         last_err = ""
         last_kind = ""
         connect_err = ""
-        started = False
+        used_proxy_label = ""
 
-        try:
-            log.info("сессия %s → прокси %s", name, label)
-            await client.start()
-            started = True
-            me = await client.get_me()
-            log.info("зашла %s (%s) под %s", name, me.first_name, label)
-
-            for n in range(1, REPORTS_PER_SESSION + 1):
-                text = make_report_text(method, category, sub)
-                ok, err, kind = await report_target(client, target, method, category, sub, text)
-                if ok:
-                    ok_count += 1
-                else:
-                    fail_count += 1
-                    last_err = err
-                    last_kind = kind
-                    break
-                await asyncio.sleep(random.uniform(*REPORT_DELAY))
-
-        except Exception as e:
-            connect_err = str(e)[:120]
-            fail_count = max(fail_count, REPORTS_PER_SESSION)
-            log.error("сессия %s / прокси %s: %s", name, label, e)
-
-        finally:
-            if connect_err:
-                status = "dead" if ("not authorized" in connect_err.lower() or "auth" in connect_err.lower()) else "err"
-                reason = f"подключение: {connect_err}"
-            elif ok_count > 0 and fail_count == 0:
-                status = "ok"
-                reason = ""
-            elif ok_count > 0 and fail_count > 0:
-                status = "ok"
-                reason = f"частично: {last_err}"
-            elif last_kind == "flood":
-                status = "flood"
-                reason = last_err
-            elif last_kind == "skip" or "UsernameNotOccupied" in last_err or "No user has" in last_err:
-                status = "skip"
-                reason = "UsernameNotOccupied"
-            else:
-                status = "err"
-                reason = last_err or "неизвестно"
-
-            async with lock:
-                counters["success"] += ok_count
-                counters["failed"] += fail_count
-                counters["total_attempts"] += REPORTS_PER_SESSION
-                counters["total"] += 1
-                counters[status] += 1
-                counters["lines"].append({
-                    "time": time.strftime("%H:%M:%S"),
-                    "session": name,
-                    "status": status,
-                    "reason": reason,
-                    "ok": ok_count,
-                    "fail": fail_count,
-                })
-
+        for proxy in proxies:
+            label = proxy_label(proxy)
+            proxy_dict = proxy_to_dict(proxy)
+            client = TelegramClient(
+                str(SESSIONS_DIR / name),
+                API_ID, API_HASH,
+                proxy=proxy_dict,
+                connection_retries=1, retry_delay=1, timeout=20,
+            )
+            started = False
             try:
-                await asyncio.sleep(PRE_DISCONNECT_DELAY)
-                if started or client.is_connected():
-                    await client.disconnect()
-                log.info("отключена %s от %s", name, label)
+                log.info("сессия %s → прокси %s", name, label)
+                await client.start()
+                started = True
+                me = await client.get_me()
+                log.info("зашла %s (%s) под %s", name, me.first_name, label)
+                used_proxy_label = label
+
+                for n in range(1, REPORTS_PER_SESSION + 1):
+                    text = make_report_text(method, category, sub)
+                    ok, err, kind = await report_target(client, target, method, category, sub, text)
+                    if ok:
+                        ok_count += 1
+                    else:
+                        fail_count += 1
+                        last_err = err
+                        last_kind = kind
+                        break
+                    await asyncio.sleep(random.uniform(*REPORT_DELAY))
+                break
+            except Exception as e:
+                connect_err = str(e)[:120]
+                log.error("сессия %s / прокси %s: %s", name, label, e)
+                try:
+                    if started or client.is_connected():
+                        await client.disconnect()
+                except Exception:
+                    pass
+                await asyncio.sleep(0.5)
+                continue
+            finally:
+                try:
+                    if started or client.is_connected():
+                        await client.disconnect()
+                except Exception:
+                    pass
+
+        if connect_err and ok_count == 0 and fail_count == 0:
+            fail_count = REPORTS_PER_SESSION
+
+        if connect_err and ok_count == 0:
+            status = "dead" if ("not authorized" in connect_err.lower() or "auth" in connect_err.lower()) else "err"
+            reason = f"подключение: {connect_err}"
+        elif ok_count > 0 and fail_count == 0:
+            status = "ok"
+            reason = ""
+        elif ok_count > 0 and fail_count > 0:
+            status = "ok"
+            reason = f"частично: {last_err}"
+        elif last_kind == "flood":
+            status = "flood"
+            reason = last_err
+        elif last_kind == "skip" or "UsernameNotOccupied" in last_err or "No user has" in last_err:
+            status = "skip"
+            reason = "UsernameNotOccupied"
+        else:
+            status = "err"
+            reason = last_err or connect_err or "неизвестно"
+
+        async with lock:
+            counters["success"] += ok_count
+            counters["failed"] += fail_count
+            counters["total_attempts"] += REPORTS_PER_SESSION
+            counters["total"] += 1
+            counters[status] += 1
+            counters["done"] += 1
+            counters["lines"].append({
+                "time": time.strftime("%H:%M:%S"),
+                "session": name,
+                "status": status,
+                "reason": reason,
+                "ok": ok_count,
+                "fail": fail_count,
+            })
+            done_now = counters["done"]
+
+        if on_progress:
+            try:
+                await on_progress(done_now, total_sessions)
             except Exception:
                 pass
-            await asyncio.sleep(0.5)
+
+        try:
+            await asyncio.sleep(PRE_DISCONNECT_DELAY)
+        except Exception:
+            pass
+        await asyncio.sleep(0.5)
 
 
 async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
@@ -261,15 +307,11 @@ async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
     total_sessions = len(sessions)
     counters["total"] = total_sessions
 
-    async def _worker_wrapped(proxy, session_path):
-        await _worker(proxy, session_path, target, method, category, sub, counters, lock, sem)
-        if on_progress:
-            await on_progress(counters["done"], total_sessions)
-
     tasks = []
-    for i, session_path in enumerate(sessions):
-        proxy = proxies[i % len(proxies)]
-        tasks.append(asyncio.create_task(_worker_wrapped(proxy, session_path)))
+    for session_path in sessions:
+        tasks.append(asyncio.create_task(
+            _worker(session_path, target, method, category, sub, counters, lock, sem, on_progress, total_sessions)
+        ))
 
     await asyncio.gather(*tasks)
     log.info("итог: успешно=%d ошибок=%d всего=%d | ok=%d skip=%d err=%d flood=%d dead=%d",
