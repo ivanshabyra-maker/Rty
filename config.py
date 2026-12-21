@@ -1,8 +1,9 @@
+import os
 from pathlib import Path
 
 API_ID = 34915230
-API_HASH = "9893f131bed532274ab7e3f193dfb55d"
-BOT_TOKEN = "9294718267:AAEXg986fvZLiJHEEgQDg1tWkQTDzuqGUrI"
+API_HASH = os.environ["API_HASH"]
+BOT_TOKEN = os.environ["BOT_TOKEN"]
 ADMIN_IDS = [8535786832]
 
 
