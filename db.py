@@ -1,8 +1,9 @@
 import json
+import os
 import time
 from pathlib import Path
 
-from config import USERS_FILE, PROMOS_FILE, SETTINGS_FILE, SUB_DAYS_DEFAULT
+from config import USERS_FILE, PROMOS_FILE, SETTINGS_FILE, SUB_DAYS_DEFAULT, BASE_DIR
 
 
 def _load(path: Path) -> dict:
@@ -16,6 +17,14 @@ def _load(path: Path) -> dict:
 
 def _save(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def resolve_path(p: str) -> str:
+    if not p:
+        return ""
+    if os.path.isabs(p):
+        return p
+    return str(BASE_DIR / p)
 
 
 def get_user(uid: int) -> dict:
@@ -120,6 +129,10 @@ def activate_promo(code: str, uid: int) -> str:
     _save(PROMOS_FILE, promos)
     give_sub(uid, p["days"])
     return f"✅ Промокод активирован: +{p['days']} дн."
+
+
+def all_promos() -> dict:
+    return _load(PROMOS_FILE)
 
 
 def get_settings() -> dict:
