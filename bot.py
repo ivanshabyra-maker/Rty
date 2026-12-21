@@ -556,10 +556,10 @@ async def on_text(event):
             "<i>Причина ошибок — в логах</i>"
         )
         buttons = [
-            [Button.inline("📡 Поставить на мониторинг", b"monitor_add")],
-            [Button.inline("◀️  Назад", b"menu:attack")],
-        ]
-        await msg.edit(result, buttons=buttons, parse_mode="html")
+    [Button.inline("📡 Поставить на мониторинг", b"monitor_add")],
+    [Button.inline("🏠  Главное меню", b"menu:main")],
+]
+await msg.edit(result, buttons=buttons, parse_mode="html")
 
         rows_html = []
         for ln in counters["lines"]:
