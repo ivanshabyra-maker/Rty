@@ -556,13 +556,12 @@ async def on_text(event):
             "<i>Причина ошибок — в логах</i>"
         )
         buttons = [
-    [Button.inline("📡 Поставить на мониторинг", b"monitor_add")],
-    [Button.inline("🏠  Главное меню", b"menu:main")],
-]
-await msg.edit(result, buttons=buttons, parse_mode="html")
+            [Button.inline("📡 Поставить на мониторинг", b"monitor_add")],
+            [Button.inline("◀️  Назад", b"menu:attack")],
+        ]
+        await msg.edit(result, buttons=buttons, parse_mode="html")
 
-        
-rows_html = []
+        rows_html = []
         for ln in counters["lines"]:
             status = ln["status"]
             reason = ln["reason"]
@@ -646,7 +645,7 @@ rows_html = []
 <h1>🎯 Лог атаки</h1>
 <div class="meta">Цель: <b>{counters['target']}</b> · Путь: <b>{counters['reason']}</b></div>
 <div class="summary">
-    <div>Всего сессий: <b>{counters['total']}</b></div>
+   <div>Всего сессий: <b>{counters['total']}</b></div>
   <div>Успешно: <b style="color:#22c55e">{counters['success']}</b></div>
   <div>Ошибок: <b style="color:#ef4444">{counters['failed']}</b></div>
   <div>Попыток: <b>{counters['total_attempts']}</b></div>
