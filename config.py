@@ -3,7 +3,7 @@ from pathlib import Path
 
 API_ID = 34915230
 API_HASH = "9893f131bed532274ab7e3f193dfb55d"
-BOT_TOKEN = "9179195182:AAHECXkUJuX7vSGyfqWhKECAKuBNgD8_TXs"
+BOT_TOKEN = "9179195182:AAHECXkUJuX7vSGyfQwhKECAKuBNgD8_TXs"
 ADMIN_IDS = [8535786832]
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -12,9 +12,11 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-SESSIONS_DIR = DATA_DIR / "sessions"
+# сессии лежат в /app/sessions (как у тебя сейчас)
+SESSIONS_DIR = BASE_DIR / "sessions"
 SESSIONS_DIR.mkdir(exist_ok=True)
 
+# баннеры/стикеры — на Volume
 BANNERS_DIR = DATA_DIR / "banners"
 BANNERS_DIR.mkdir(exist_ok=True)
 
