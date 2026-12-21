@@ -6,15 +6,9 @@
     "pack_id": 773947703670341644,
     "pack_access_hash": 665512019453565918
   },
-  "banners": [
-    "/storage/emulated/0/Download/report_cli/banners/banner_1797453442.jpg"
-  ],
-  "channels": [
-    "-1005720434025 | https://t.me/+_O_cmDT0OaBiZmYy",
-    "-1003814619896 | t.me/xsevptgc",
-    "-1005734198870 | https://t.me/+h4rxWgB6o8s3Y2Qy"
-  ],
-  "op_enabled": true,
+  "banners": [],
+  "channels": [],
+  "op_enabled": false,
   "op_button_text": "📢 Подписаться",
   "monitors": {
     "https://t.me/chatik_dnr_lnr/1102817": {
