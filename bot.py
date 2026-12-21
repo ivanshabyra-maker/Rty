@@ -55,14 +55,14 @@ last_attack = {}
 def fmt_sub(uid: int) -> str:
     until = db.get_user(uid)["sub_until"]
     if until == -1:
-        return "✅ Активна (Навсегда)"
+        return "♾ <b>Навсегда</b>"
     if until <= time.time():
-        return "❌ Не активна"
+        return "❌ <b>Не активна</b>"
     left = int(until - time.time())
     d, rem = divmod(left, 86400)
     h, rem = divmod(rem, 3600)
     m = rem // 60
-    return f"✅ Активна ({d}д {h}ч {m}м)"
+    return f"💎 <b>{d}д {h}ч {m}м</b>"
 
 
 def fmt_reg(uid: int) -> str:
@@ -182,9 +182,7 @@ async def send_join_prompt(chat_id: int, missing: list[str]):
     buttons.append([Button.inline("✅  Я подписался", b"check_sub")])
     await bot.send_message(
         chat_id,
-        "╭──────────────────────\n"
-        "│ 🔒 <b>Требуется подписка</b>\n"
-        "╰──────────────────────\n\n"
+        "🔒 <b>Требуется подписка</b>\n\n"
         "Для использования бота подпишись на каналы:",
         buttons=buttons,
         parse_mode="html",
@@ -193,9 +191,8 @@ async def send_join_prompt(chat_id: int, missing: list[str]):
 
 async def main_text():
     return (
-        "╭──────────────────────\n"
-        "│ ⚡️ <b>Snoser Panel</b>\n"
-        "╰──────────────────────\n\n"
+        "⚡️ <b>Snoser Panel</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         "🚀 <b>Запуск</b> — отправить жалобы\n"
         "👤 <b>Профиль</b> — подписка и статистика\n"
         "ℹ️ <b>Информация</b> — методы и правила\n"
@@ -369,14 +366,13 @@ async def cb_profile(event):
     sender = await event.get_sender()
     username = getattr(sender, "username", "") or ""
     cd = db.get_cooldown_left(uid)
-    cd_block = f"\n│ ⏳ Кулдаун: <b>{fmt_cd(cd)}</b>" if cd > 0 else ""
+    cd_block = f"\n⏳ Кулдаун: <b>{fmt_cd(cd)}</b>" if cd > 0 else ""
     text = (
-        "╭──────────────────────\n"
-        "│ 👤 <b>Профиль</b>\n"
-        "╰──────────────────────\n\n"
+        "👤 <b>Профиль</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         f"🆔 ID: <code>{uid}</code>\n"
         f"🔗 Username: @{username}\n"
-        f"💎 Подписка: <b>{fmt_sub(uid)}</b>\n"
+        f"💎 Подписка: {fmt_sub(uid)}\n"
         f"👥 Рефералов: <b>{u['referrals']}</b>\n"
         f"🚀 Запусков: <b>{u['attacks']}</b>\n"
         f"📅 Регистрация: <b>{fmt_reg(uid)}</b>"
@@ -388,9 +384,8 @@ async def cb_profile(event):
 @bot.on(events.CallbackQuery(data=b"menu:info"))
 async def cb_info(event):
     text = (
-        "╭──────────────────────\n"
-        "│ ℹ️ <b>Информация</b>\n"
-        "╰──────────────────────\n\n"
+        "ℹ️ <b>Информация</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         "📡 Методы: <b>Бот</b>, <b>Снежный</b>, <b>Линк</b>\n"
         "🎁 7 рефералов = <b>+1 день</b> подписки\n"
         "⏳ После атаки — кулдаун <b>20 мин</b>\n\n"
@@ -418,9 +413,8 @@ async def cb_attack(event):
         await event.answer(f"⏳ Кулдаун: {fmt_cd(cd)}", alert=True)
         return
     text = (
-        "╭──────────────────────\n"
-        "│ 🚀 <b>Выбор метода</b>\n"
-        "╰──────────────────────\n\n"
+        "🚀 <b>Выбор метода</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         "🤖 <b>Бот</b> — жалоба на бота\n"
         "👤 <b>Аккаунт</b> — жалоба на аккаунт\n"
         "🔗 <b>Линк</b> — жалоба на сообщение"
@@ -433,9 +427,8 @@ async def cb_method(event):
     method = event.data.decode().split(":", 1)[1]
     labels = {"bot": "бота", "account": "аккаунт", "link": "сообщение"}
     text = (
-        f"╭──────────────────────\n"
-        f"│ 📁 <b>Категории</b>\n"
-        f"╰──────────────────────\n\n"
+        f"📁 <b>Категории</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n\n"
         f"Жалоба на <b>{labels.get(method, method)}</b>\n"
         f"Выбери категорию нарушения:"
     )
@@ -449,9 +442,8 @@ async def cb_category(event):
     cats = list(CATEGORIES.get(method, {}).keys())
     category = cats[idx]
     text = (
-        f"╭──────────────────────\n"
-        f"│ {kb.cat_emoji(category)} <b>{category}</b>\n"
-        f"╰──────────────────────\n\n"
+        f"{kb.cat_emoji(category)} <b>{category}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n\n"
         f"Выбери подкатегорию:"
     )
     await safe_edit(event, text, kb.subcategories_menu(method, idx))
@@ -470,9 +462,8 @@ async def cb_sub(event):
     state[uid] = {"method": method, "category": category, "sub": sub, "await": "target"}
 
     text = (
-        "╭──────────────────────\n"
-        "│ 🎯 <b>Цель атаки</b>\n"
-        "╰──────────────────────\n\n"
+        "🎯 <b>Цель атаки</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         f"📁 Путь: <b>{category} → {sub}</b>\n\n"
         "Отправь ссылку или @юзернейм:"
     )
@@ -517,13 +508,12 @@ async def on_text(event):
 
         total_sessions = len(list_sessions())
         msg = await event.reply(
-            "╭──────────────────────\n"
-            "│ ⏳ <b>Атака запущена</b>\n"
-            "╰──────────────────────\n\n"
+            "⏳ <b>Атака запущена</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
             f"🎯 Цель: <code>{text}</code>\n"
             f"📁 Путь: <b>{category} → {sub}</b>\n"
             f"📦 Сессий: <b>{total_sessions}</b>\n\n"
-            f"<b>Прогресс: {progress_bar(0, total_sessions)}</b>",
+            f"<b>{progress_bar(0, total_sessions)}</b>",
             parse_mode="html",
         )
 
@@ -536,13 +526,12 @@ async def on_text(event):
             last_edit["ts"] = now
             try:
                 await msg.edit(
-                    "╭──────────────────────\n"
-                    "│ ⏳ <b>Атака идёт...</b>\n"
-                    "╰──────────────────────\n\n"
+                    "⏳ <b>Атака идёт...</b>\n"
+                    "━━━━━━━━━━━━━━━━━━━━\n\n"
                     f"🎯 Цель: <code>{text}</code>\n"
                     f"📁 Путь: <b>{category} → {sub}</b>\n"
                     f"📦 Сессий: <b>{total}</b>\n\n"
-                    f"<b>Прогресс: {progress_bar(done, total)}</b>\n"
+                    f"<b>{progress_bar(done, total)}</b>\n"
                     f"Готово: <b>{done}/{total}</b>",
                     parse_mode="html",
                 )
@@ -556,9 +545,8 @@ async def on_text(event):
         db.add_worker_record(text, method, category, sub, uid)
 
         result = (
-            "╭──────────────────────\n"
-            "│ ✅ <b>Атака завершена</b>\n"
-            "╰──────────────────────\n\n"
+            "✅ <b>Атака завершена</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
             f"🎯 Цель: <code>{text}</code>\n"
             f"📁 Путь: <b>{category} → {sub}</b>\n"
             f"📦 Сессий: <b>{counters['total']}</b>\n\n"
@@ -657,7 +645,7 @@ async def on_text(event):
 <h1>🎯 Лог атаки</h1>
 <div class="meta">Цель: <b>{counters['target']}</b> · Путь: <b>{counters['reason']}</b></div>
 <div class="summary">
-  <div>Всего сессий: <b>{counters['total']}</b></div>
+    <div>Всего сессий: <b>{counters['total']}</b></div>
   <div>Успешно: <b style="color:#22c55e">{counters['success']}</b></div>
   <div>Ошибок: <b style="color:#ef4444">{counters['failed']}</b></div>
   <div>Попыток: <b>{counters['total_attempts']}</b></div>
@@ -837,9 +825,8 @@ async def cb_ref(event):
     link = f"https://t.me/{me.username}?start=ref_{uid}"
     u = db.get_user(uid)
     text = (
-        "╭──────────────────────\n"
-        "│ 👥 <b>Реферальная система</b>\n"
-        "╰──────────────────────\n\n"
+        "👥 <b>Реферальная система</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         f"👥 Приглашено: <b>{u['referrals']}</b>\n"
         "🎁 За каждые 7 рефералов: <b>+1 день</b>\n\n"
         f"🔗 <code>{link}</code>"
@@ -850,9 +837,8 @@ async def cb_ref(event):
 @bot.on(events.CallbackQuery(data=b"menu:buy"))
 async def cb_buy(event):
     lines = [
-        "╭──────────────────────",
-        "│ 🛒 <b>Покупка подписки</b>",
-        "╰──────────────────────",
+        "🛒 <b>Покупка подписки</b>",
+        "━━━━━━━━━━━━━━━━━━━━",
         "",
     ]
     for label, stars, usd, _ in BUY_TIERS:
@@ -897,9 +883,8 @@ async def cb_admin(event):
     workers = len(settings.get("workers", []))
     op_on = "вкл" if settings.get("op_enabled", True) else "выкл"
     text = (
-        "╭──────────────────────\n"
-        "│ 👑 <b>Админ-панель</b>\n"
-        "╰──────────────────────\n\n"
+        "👑 <b>Админ-панель</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
         f"👥 Юзеров: <b>{total}</b> (акт. <b>{active}</b>, бан: <b>{banned}</b>)\n"
         f"🗂 Сессий: <b>{sessions}</b>\n"
         f"📋 Задачи: <b>{workers}</b>\n"
@@ -977,7 +962,7 @@ async def cb_users(event):
             adm = " 👑" if u.get("is_admin") else ""
             sub = fmt_sub(uid)
             reg = fmt_reg(uid)
-            lines.append(f"• {uid_s}{uname}{adm} — <b>{sub}</b> | рег. {reg}")
+            lines.append(f"• {uid_s}{uname}{adm} — {sub} | рег. {reg}")
         text = "\n".join(lines)
     if len(text) > 3500:
         text = text[:3500] + "\n...обрезано"
@@ -1340,20 +1325,18 @@ async def monitor_loop():
             continue
         for target, m in list(monitors.items()):
             alive = await check_target_alive(target, m.get("method", "link"))
+            prev = m.get("alive", True)
             m["alive"] = alive
             m["last_check"] = int(time.time())
-            if not alive and m.get("notified") != True:
+            if not alive and prev:
                 try:
                     await bot.send_message(
                         m["by"],
                         f"<b>❌ Цель умерла:</b> <code>{target}</code>",
                         parse_mode="html",
                     )
-                    m["notified"] = True
                 except Exception:
                     pass
-            if alive:
-                m["notified"] = False
             monitors[target] = m
             db.set_setting("monitors", monitors)
 
