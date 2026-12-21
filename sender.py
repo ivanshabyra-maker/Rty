@@ -87,21 +87,23 @@ def reason_for(category: str):
 
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
-        if method == "link":
-            username, msg_id = _parse_link(target)
-            user = await resolve_username(client, username)
-            ids = [msg_id] if msg_id else []
-        else:
-            username, _ = _parse_link(target)
-            user = await resolve_username(client, username)
-            ids = []
+        username, msg_id = _parse_link(target)
+        user = await resolve_username(client, username)
 
-        await client.invoke(functions.messages.ReportRequest(
-            peer=await client.resolve_peer(user.id),
-            id=ids,
-            reason=reason_for(category),
-            message=text,
-        ))
+        if method == "link" and msg_id:
+            await client.invoke(functions.messages.ReportRequest(
+                peer=await client.resolve_peer(user.id),
+                id=[msg_id],
+                reason=reason_for(category),
+                message=text,
+            ))
+        else:
+            # ReportPeer для ботов / аккаунтов / каналов
+            await client.invoke(functions.account.ReportPeerRequest(
+                peer=await client.resolve_peer(user.id),
+                reason=reason_for(category),
+                message=text,
+            ))
         return True, "", "ok"
 
     except FloodWait as e:
