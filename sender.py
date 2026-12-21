@@ -5,9 +5,20 @@ import re
 import time
 from pathlib import Path
 
-from telethon import TelegramClient
-from telethon.errors import FloodWaitError, RPCError
-from telethon.tl import functions
+from pyrogram import Client
+from pyrogram.errors import FloodWait, RPCError
+from pyrogram.raw import functions
+from pyrogram.raw.types import (
+    InputReportReasonSpam,
+    InputReportReasonViolence,
+    InputReportReasonPornography,
+    InputReportReasonChildAbuse,
+    InputReportReasonOther,
+    InputReportReasonFake,
+    InputReportReasonIllegalDrugs,
+    InputReportReasonPersonalDetails,
+    InputReportReasonCopyright,
+)
 
 from config import API_ID, API_HASH, SESSIONS_DIR, REPORTS_PER_SESSION
 from proxies import load_proxies, proxy_to_pyrogram, proxy_label
@@ -50,84 +61,62 @@ def _parse_link(target: str):
     return (t.lstrip("@"), None)
 
 
-async def resolve_entity(client, username: str):
+async def resolve_username(client, username: str):
     username = username.lstrip("@")
     last_err = None
     for attempt in range(3):
         try:
-            return await client.get_entity(username)
+            return await client.get_users(username)
         except Exception as e:
             last_err = e
-        try:
-            res = await client(functions.contacts.ResolveUsernameRequest(username))
-            if res.users:
-                return res.users[0]
-            if res.chats:
-                return res.chats[0]
-        except Exception as e:
-            last_err = e
-        await asyncio.sleep(1.0 + attempt)
+        await asyncio.sleep(1 + attempt)
     raise last_err if last_err else Exception("resolve failed")
 
 
-CAT_KEYS = {
-    "Насилие": ("violence", "насилие", "abuse", "жесток"),
-    "Спам": ("spam", "спам"),
-    "Нарушение авторских прав": ("copyright", "авторск", "интеллект"),
-    "Мошенничество": ("fake", "fraud", "мошен", "scam", "обман"),
-    "Персональные данные": ("personal", "данн", "privacy"),
-    "Порнографические материалы": ("porn", "порн", "adult", "18+", "sexual", "секс", "эрот"),
-    "Незаконные товары и услуги": ("drug", "illegal", "незакон", "goods", "товар"),
-}
+def reason_for(category: str):
+    return {
+        "Насилие": InputReportReasonViolence(),
+        "Спам": InputReportReasonSpam(),
+        "Нарушение авторских прав": InputReportReasonCopyright(),
+        "Мошенничество": InputReportReasonFake(),
+        "Персональные данные": InputReportReasonPersonalDetails(),
+        "Порнографические материалы": InputReportReasonPornography(),
+        "Незаконные товары и услуги": InputReportReasonIllegalDrugs(),
+    }.get(category, InputReportReasonOther())
 
 
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
         if method == "link":
             username, msg_id = _parse_link(target)
-            entity = await resolve_entity(client, username)
+            user = await resolve_username(client, username)
             ids = [msg_id] if msg_id else []
         else:
             username, _ = _parse_link(target)
-            entity = await resolve_entity(client, username)
+            user = await resolve_username(client, username)
             ids = []
 
-        step1 = await client(functions.messages.ReportRequest(
-            peer=entity, id=ids, option=b"", message=""
-        ))
-
-        keys = CAT_KEYS.get(category, (category.lower(),))
-        opt = next((o for o in step1.options if any(k in o.text.lower() for k in keys)), None)
-        if not opt:
-            if step1.options:
-                opt = step1.options[0]
-            else:
-                return False, f"категория не найдена: {category}", "err"
-
-        step2 = await client(functions.messages.ReportRequest(
-            peer=entity, id=ids, option=opt.option, message=""
-        ))
-        sub_opt = next((o for o in step2.options if sub.lower() in o.text.lower()), None)
-        option = sub_opt.option if sub_opt else (step2.options[0].option if step2.options else opt.option)
-
-        await client(functions.messages.ReportRequest(
-            peer=entity, id=ids, option=option, message=text
+        await client.invoke(functions.messages.ReportRequest(
+            peer=await client.resolve_peer(user.id),
+            id=ids,
+            reason=reason_for(category),
+            message=text,
         ))
         return True, "", "ok"
 
-    except FloodWaitError as e:
-        log.error("flood wait %ss", e.seconds)
-        await asyncio.sleep(e.seconds + 2)
-        return False, f"flood wait {e.seconds}s", "flood"
+    except FloodWait as e:
+        log.error("flood wait %ss", e.value)
+        await asyncio.sleep(e.value + 2)
+        return False, f"flood wait {e.value}s", "flood"
     except RPCError as e:
         s = str(e)
-        if "USERNAME_NOT_OCCUPIED" in s or "UsernameNotOccupied" in s or "No user has" in s:
+        if "USERNAME_NOT_OCCUPIED" in s:
             return False, "UsernameNotOccupied", "skip"
         log.error("rpc: %s", e)
         return False, s[:120], "err"
     except Exception as e:
         s = str(e)
-        if "USERNAME_NOT_OCCUPIED" in s or "UsernameNotOccupied" in s or "No user has" in s:
+        if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
             return False, "UsernameNotOccupied", "skip"
         log.error("report: %s", e)
         return False, s[:120], "err"
@@ -179,12 +168,13 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
 
         for proxy in proxies:
             label = proxy_label(proxy)
-            proxy_dict = proxy_to_pyrogram(proxy)
-            client = TelegramClient(
-                str(SESSIONS_DIR / name),
-                API_ID, API_HASH,
-                proxy=proxy_dict,
-                connection_retries=1, retry_delay=1, timeout=20,
+            client = Client(
+                name=name,
+                api_id=API_ID,
+                api_hash=API_HASH,
+                workdir=str(SESSIONS_DIR),
+                proxy=proxy_to_pyrogram(proxy),
+                in_memory=False,
             )
             started = False
             try:
@@ -210,16 +200,16 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
                 connect_err = str(e)[:120]
                 log.error("сессия %s / прокси %s: %s", name, label, e)
                 try:
-                    if started or client.is_connected():
-                        await client.disconnect()
+                    if started or client.is_connected:
+                        await client.stop()
                 except Exception:
                     pass
                 await asyncio.sleep(0.5)
                 continue
             finally:
                 try:
-                    if started or client.is_connected():
-                        await client.disconnect()
+                    if started or client.is_connected:
+                        await client.stop()
                 except Exception:
                     pass
 
@@ -322,11 +312,11 @@ async def check_all_sessions_valid():
     for s in sessions:
         name = s.stem
         age = session_age_str(s)
-        client = TelegramClient(str(s), API_ID, API_HASH)
+        client = Client(name=name, api_id=API_ID, api_hash=API_HASH, workdir=str(SESSIONS_DIR), in_memory=False)
         try:
             await client.connect()
-            if await client.is_user_authorized():
-                me = await client.get_me()
+            me = await client.get_me()
+            if me:
                 summary.append(f"✅ {name} — {me.first_name} (@{me.username or me.id}) · {age}")
             else:
                 summary.append(f"❌ {name} — не авторизована · {age}")
@@ -335,7 +325,10 @@ async def check_all_sessions_valid():
             summary.append(f"❌ {name} — {e} · {age}")
             invalid.append(s)
         finally:
-            await client.disconnect()
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
     return invalid, summary
 
 
@@ -345,30 +338,34 @@ async def check_all_sessions_spam():
     for s in sessions:
         name = s.stem
         age = session_age_str(s)
-        client = TelegramClient(str(s), API_ID, API_HASH)
+        client = Client(name=name, api_id=API_ID, api_hash=API_HASH, workdir=str(SESSIONS_DIR), in_memory=False)
         try:
             await client.connect()
-            if not await client.is_user_authorized():
+            me = await client.get_me()
+            if not me:
                 summary.append(f"❌ {name} — не авторизована · {age}")
+                continue
+            await client.send_message("SpamBot", "/start")
+            await asyncio.sleep(2.5)
+            reply = None
+            async for msg in client.get_chat_history("SpamBot", limit=5):
+                if msg.text:
+                    reply = msg.text
+                    break
+            if not reply:
+                summary.append(f"❌ {name} — нет ответа · {age}")
             else:
-                await client.send_message("SpamBot", "/start")
-                await asyncio.sleep(2.5)
-                reply = None
-                async for msg in client.iter_messages("SpamBot", limit=10):
-                    if not msg.out and msg.text:
-                        reply = msg.text
-                        break
-                if not reply:
-                    summary.append(f"❌ {name} — нет ответа · {age}")
+                txt = reply.lower()
+                clean = any(k in txt for k in ("no limits", "не наложено", "хорошие новости", "free as a bird"))
+                if clean:
+                    summary.append(f"✅ {name} — чисто · {age}")
                 else:
-                    txt = reply.lower()
-                    clean = any(k in txt for k in ("no limits", "не наложено", "хорошие новости", "free as a bird"))
-                    if clean:
-                        summary.append(f"✅ {name} — чисто · {age}")
-                    else:
-                        summary.append(f"❌ {name} — блок · {age}")
+                    summary.append(f"❌ {name} — блок · {age}")
         except Exception as e:
             summary.append(f"❌ {name} — {e}")
         finally:
-            await client.disconnect()
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
     return summary
