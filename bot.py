@@ -561,7 +561,8 @@ async def on_text(event):
 ]
 await msg.edit(result, buttons=buttons, parse_mode="html")
 
-        rows_html = []
+        
+rows_html = []
         for ln in counters["lines"]:
             status = ln["status"]
             reason = ln["reason"]
