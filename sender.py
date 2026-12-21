@@ -10,7 +10,7 @@ from telethon.errors import FloodWaitError, RPCError
 from telethon.tl import functions
 
 from config import API_ID, API_HASH, SESSIONS_DIR, REPORTS_PER_SESSION
-from proxies import load_proxies, proxy_to_dict, proxy_label
+from proxies import load_proxies, proxy_to_pyrogram, proxy_label
 from texts import make_report_text
 
 log = logging.getLogger("report")
@@ -179,7 +179,7 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
 
         for proxy in proxies:
             label = proxy_label(proxy)
-            proxy_dict = proxy_to_dict(proxy)
+            proxy_dict = proxy_to_pyrogram(proxy)
             client = TelegramClient(
                 str(SESSIONS_DIR / name),
                 API_ID, API_HASH,
