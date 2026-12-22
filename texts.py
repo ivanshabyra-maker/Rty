@@ -1,4 +1,3 @@
-# texts.py
 import random
 
 # ─────────────────────────────────────────────────────────────
@@ -19,7 +18,7 @@ CHANNEL_TEXTS = {
 }
 
 # ─────────────────────────────────────────────────────────────
-# Аккаунты / сообщения (RU)
+# Аккаунты / сообщения (EN base)
 # ─────────────────────────────────────────────────────────────
 MESSAGE_REPORT_TEXTS = {
     "scam": "This is a scam account. The user contacted me offering a guaranteed investment opportunity with huge returns. I sent money via cryptocurrency, and after that, they stopped responding and blocked me. This is fraud and needs to be investigated. Please ban this account immediately.",
@@ -125,7 +124,7 @@ REASONS = {
 }
 
 # ─────────────────────────────────────────────────────────────
-# Пробив / Шерлок / Воид / Вектор (RU) — как было
+# Пробив / Шерлок / Воид / Вектор (RU)
 # ─────────────────────────────────────────────────────────────
 PROBIT_TEXTS = {
     "vector": [
@@ -219,8 +218,6 @@ CATEGORIES = {
             "Работа кладменом / закладки",
         ],
     },
-    },
-    "link": {},
     "bot": {
         "Насилие": [
             "Оскорбления или клевета",
@@ -228,6 +225,6 @@ CATEGORIES = {
             "Крайняя жестокость, расчленение",
             "Пропаганда ненависти",
             "Призывы к насилию",
-            "Организованная преступно",
-        ],
-    },
+            "Организованная преступность",
+            "Терроризм",
+  
