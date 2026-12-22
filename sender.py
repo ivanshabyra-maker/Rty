@@ -4,6 +4,7 @@ import os
 import random
 import re
 import time
+import traceback
 from pathlib import Path
 
 from pyrogram import Client
@@ -56,17 +57,19 @@ def session_age_str(path: Path) -> str:
 
 
 def _parse_link(target: str):
-    """Возвращает (username, msg_id|None). Поддерживает t.me/name/123 и @name."""
+    """Возвращает (username, msg_id|None). Поддерживает t.me/name/123, t.me/name, @name."""
+    if not target:
+        return None, None
+    target = target.strip()
     m = re.search(r"(?:t\.me|telegram\.me)/([^/?#]+)/(\d+)", target)
     if m:
         return m.group(1), int(m.group(2))
     m = re.search(r"(?:t\.me|telegram\.me)/([^/?#]+)", target)
     if m:
         return m.group(1), None
-    t = target.strip()
-    if t.startswith("@"):
-        return t[1:], None
-    return t, None
+    if target.startswith("@"):
+        return target[1:], None
+    return target, None
 
 
 async def resolve_username(client, username: str):
@@ -116,16 +119,21 @@ def reason_for(category: str):
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
         username, msg_id = _parse_link(target)
+        log.info("target=%r → username=%r msg_id=%r method=%r", target, username, msg_id, method)
+
         if not username:
-            return False, "bad link", "err"
+            return False, "bad link (no username)", "err"
+
+        if method == "link" and msg_id is None:
+            return False, "link method but no msg_id", "err"
 
         user = await resolve_username(client, username)
         await _warm_peer(client, username)
         peer = await _to_input_peer(client, username)
 
+        log.info("peer=%r для %s", peer, username)
+
         if method == "link":
-            if msg_id is None:
-                return False, "no msg_id in link", "err"
             await client.invoke(functions.messages.Report(
                 peer=peer,
                 id=[msg_id],
@@ -152,13 +160,16 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
             return False, "PEER_ID_INVALID", "skip"
         log.error("rpc: %s", e)
         return False, s[:120], "err"
+    except IndexError as e:
+        log.error("INDEX ERROR target=%r: %s\n%s", target, e, traceback.format_exc())
+        return False, f"IndexError: {e}", "err"
     except Exception as e:
         s = str(e)
         if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
             return False, "UsernameNotOccupied", "skip"
         if "PEER_ID_INVALID" in s:
             return False, "PEER_ID_INVALID", "skip"
-        log.error("report: %s", e)
+        log.error("report: %s\n%s", e, traceback.format_exc())
         return False, s[:120], "err"
 
 
