@@ -1,5 +1,9 @@
+# texts.py
 import random
 
+# ─────────────────────────────────────────────────────────────
+# Каналы (для ReportPeerRequest на канал)
+# ─────────────────────────────────────────────────────────────
 CHANNEL_TEXTS = {
     "priv":     "Канал собирает и распространяет личные данные пользователей. Прошу заблокировать.",
     "spam":     "Канал распространяет массовый спам и мошеннические предложения. Прошу заблокировать.",
@@ -14,6 +18,9 @@ CHANNEL_TEXTS = {
     "copyright":"Канал распространяет чужой контент без разрешения правообладателя. Прошу заблокировать.",
 }
 
+# ─────────────────────────────────────────────────────────────
+# Аккаунты / сообщения (RU)
+# ─────────────────────────────────────────────────────────────
 MESSAGE_REPORT_TEXTS = {
     "scam": "This is a scam account. The user contacted me offering a guaranteed investment opportunity with huge returns. I sent money via cryptocurrency, and after that, they stopped responding and blocked me. This is fraud and needs to be investigated. Please ban this account immediately.",
     "spam": "This account is spamming me constantly with promotional messages. I never subscribed to anything, and I have already asked them to stop, but they ignore my requests. This is a clear violation of Telegram's anti-spam policy. Please take action against this account.",
@@ -26,6 +33,9 @@ MESSAGE_REPORT_TEXTS = {
     "other": "This account is engaging in serious misconduct that violates Telegram's Terms of Service. Their actions are harmful, disruptive, and inappropriate. Please review the account and take the necessary action.",
 }
 
+# ─────────────────────────────────────────────────────────────
+# Боты (RU) — с упоминанием законов
+# ─────────────────────────────────────────────────────────────
 BOT_REPORT_TEXTS = {
     "scam": "Бот занимается мошенничеством. Обманным путём выманивает денежные средства и криптовалюту у пользователей, после чего блокирует их. Это прямое нарушение Ст. 159 УК РФ (Мошенничество). Требую немедленной блокировки данного бота.",
     "spam": "Бот осуществляет массовую рассылку спама и навязчивой рекламы без согласия пользователей. Это нарушение правил Telegram и ФЗ «О рекламе» (Ст. 18). Прошу заблокировать бота.",
@@ -41,12 +51,82 @@ BOT_REPORT_TEXTS = {
     "other": "Бот систематически нарушает правила Telegram и ведёт мошенническую деятельность. Требую проверки и блокировки.",
 }
 
+# ─────────────────────────────────────────────────────────────
+# Боты (EN) — с упоминанием законов (US/UK/EU + ToS)
+# ─────────────────────────────────────────────────────────────
+BOT_REPORT_TEXTS_EN = {
+    "scam": "This bot is engaged in fraud. It deceives users into sending money and cryptocurrency, then blocks them. This violates Telegram's Terms of Service and constitutes wire fraud under 18 U.S.C. § 1343. I request immediate removal of this bot.",
+    "spam": "This bot is sending unsolicited bulk spam and aggressive advertising without user consent. This violates Telegram's anti-spam policy and the CAN-SPAM Act (15 U.S.C. § 7701 et seq.). Please block this bot.",
+    "drugs": "This bot is advertising, selling, and distributing illegal narcotics. This is a serious criminal offense under 21 U.S.C. § 841 and UK Misuse of Drugs Act 1971. I demand immediate blocking of this bot.",
+    "violence": "This bot is posting content that promotes violence, cruelty, and extremism, and incites hatred. This violates Telegram's rules and constitutes incitement under UK Public Order Act 1986. Please block it.",
+    "pornography": "This bot is distributing pornographic material without any age verification. This violates Telegram's rules and 18 U.S.C. § 2257 record-keeping requirements. I request that you remove this content and block the bot.",
+    "child_abuse": "URGENT: This bot is distributing child sexual abuse material (CSAM). This is a serious international crime under 18 U.S.C. § 2251 and UK Protection of Children Act 1978. I demand immediate removal and referral to law enforcement.",
+    "personal_data": "This bot is distributing personal data (passports, national IDs, phone numbers) without consent. This violates GDPR (EU) 2016/679 and 18 U.S.C. § 1028. Immediate blocking is required.",
+    "copyright": "This bot is distributing pirated content and infringing copyright holders' rights. This violates the DMCA (17 U.S.C. § 512) and EU Copyright Directive 2019/790. Please block it.",
+    "weapon": "This bot is advertising and selling firearms and ammunition. This violates Telegram's rules and 18 U.S.C. § 922 (unlawful firearms trafficking). I demand blocking.",
+    "gamble": "This bot is operating and advertising unlicensed gambling without age restrictions. This violates Telegram's rules and the UK Gambling Act 2005. Please block it.",
+    "fake": "This bot is producing, selling, and distributing forged documents (passports, diplomas, IDs). This violates 18 U.S.C. § 1028 and UK Forgery and Counterfeiting Act 1981. I demand blocking.",
+    "other": "This bot systematically violates Telegram's Terms of Service and engages in fraudulent activity. I request an investigation and blocking.",
+}
+
+# ─────────────────────────────────────────────────────────────
+# Аккаунты (EN) — с упоминанием законов
+# ─────────────────────────────────────────────────────────────
+MESSAGE_REPORT_TEXTS_EN = {
+    "scam": "This account is engaged in fraud. The user contacted me offering a guaranteed investment with huge returns. I sent money via cryptocurrency and was blocked. This is wire fraud under 18 U.S.C. § 1343 and violates Telegram's ToS. Please ban this account.",
+    "spam": "This account is spamming me with unsolicited promotional messages despite my requests to stop. This violates Telegram's anti-spam policy and the CAN-SPAM Act. Please take action.",
+    "drugs": "This account is selling illegal narcotics and openly advertising prices and payment instructions. This is a criminal offense under 21 U.S.C. § 841. Please investigate and ban.",
+    "violence": "This account is posting violent content and making direct threats against individuals. This violates Telegram's rules and constitutes criminal threats under 18 U.S.C. § 875(c). Please remove and ban.",
+    "pornography": "This account is sharing explicit pornographic content without age restrictions. This violates Telegram's rules and 18 U.S.C. § 2257. Please remove and take action.",
+    "child_abuse": "URGENT: This account is distributing child sexual abuse material (CSAM). This is a crime under 18 U.S.C. § 2251 and UK Protection of Children Act 1978. I request immediate removal and referral to authorities.",
+    "personal_data": "This account published my personal information without consent. My phone number, address, and private details are now public. This violates GDPR and 18 U.S.C. § 1028. Please remove and block.",
+    "copyright": "This user is distributing my copyrighted content without permission. This is copyright infringement under the DMCA (17 U.S.C. § 512). Please remove the material and block the account.",
+    "other": "This account is engaging in serious misconduct that violates Telegram's Terms of Service. Their actions are harmful and disruptive. Please review and take action.",
+}
+
+# ─────────────────────────────────────────────────────────────
+# Ссылки на законы по категориям (RU + EN)
+# ─────────────────────────────────────────────────────────────
+LAW_REFS = {
+    "Насилие": {
+        "ru": "Ст. 282 УК РФ (экстремизм), ст. 119 УК РФ (угрозы)",
+        "en": "18 U.S.C. § 875(c) (threats), UK Public Order Act 1986",
+    },
+    "Спам": {
+        "ru": "ФЗ «О рекламе» (ст. 18), правила Telegram",
+        "en": "CAN-SPAM Act (15 U.S.C. § 7701), Telegram ToS",
+    },
+    "Нарушение авторских прав": {
+        "ru": "ГК РФ ст. 1252, ФЗ-149",
+        "en": "DMCA (17 U.S.C. § 512), EU Copyright Directive 2019/790",
+    },
+    "Мошенничество": {
+        "ru": "Ст. 159 УК РФ (мошенничество)",
+        "en": "18 U.S.C. § 1343 (wire fraud), UK Fraud Act 2006",
+    },
+    "Персональные данные": {
+        "ru": "Ст. 137 УК РФ, ФЗ-152",
+        "en": "GDPR (EU) 2016/679, 18 U.S.C. § 1028",
+    },
+    "Порнографические материалы": {
+        "ru": "Ст. 242 УК РФ",
+        "en": "18 U.S.C. § 2257, UK Obscene Publications Act 1959",
+    },
+    "Незаконные товары и услуги": {
+        "ru": "Ст. 228, 222, 327 УК РФ",
+        "en": "21 U.S.C. § 841, 18 U.S.C. § 922, § 1028",
+    },
+}
+
 REASONS = {
     "priv": "🔒 Личные данные", "gamble": "🎰 Азартные игры", "drugs": "💊 Наркотики",
     "scam": "💸 Мошенничество", "weapon": "🔫 Оружие", "fake": "📄 Поддельные документы",
     "porn": "🔞 Порнография", "spam": "📧 Спам", "copyright": "©️ Авторские права", "other": "💬 Другое",
 }
 
+# ─────────────────────────────────────────────────────────────
+# Пробив / Шерлок / Воид / Вектор (RU) — как было
+# ─────────────────────────────────────────────────────────────
 PROBIT_TEXTS = {
     "vector": [
         "Неправомерный доступ к персональным данным: бот без согласия распространяет паспорта, СНИЛС, номера, ИНН. Ст.137 УК РФ + ФЗ-152. Блокировка немедленная обязательна.",
@@ -82,7 +162,9 @@ PHISHING_TEXTS = [
     "ФИШИНГ БОТ!!! прошу заблокировать данного бота потому что после /start просит поделиться своим контактом а после подтверждения крадёт акаунт"
 ]
 
+# ─────────────────────────────────────────────────────────────
 # Категории для меню (метод -> категория -> подкатегории)
+# ─────────────────────────────────────────────────────────────
 CATEGORIES = {
     "account": {
         "Насилие": [
@@ -145,86 +227,4 @@ CATEGORIES = {
             "Крайняя жестокость, расчленение",
             "Пропаганда ненависти",
             "Призывы к насилию",
-            "Организованная преступность",
-            "Терроризм",
-            "Жестокое обращение с животными",
-        ],
-        "Спам": [
-            "Оскорбления или клевета",
-            "Реклама незаконной продукции",
-            "Прочая реклама",
-            "Спам-объявления о работе / услугах",
-        ],
-        "Нарушение авторских прав": ["Комментарий (необязательно)"],
-        "Мошенничество": [
-            "Выдача себя за другое лицо",
-            "Ложные финансовые обещания",
-            "Вредоносное ПО, фишинг",
-            "Сомнительный продавец, товар, услуга",
-            "Развод на отзывы / звёзды / переводы",
-            "Фиктивная подработка / развод на деньги",
-        ],
-        "Персональные данные": [
-            "Шерлок",
-            "Воид",
-            "Вектор",
-            "Личные изображения",
-            "Номер телефона",
-            "Адрес",
-            "Украденные учётные и др. данные",
-            "Другие личные данные",
-        ],
-        "Порнографические материалы": [
-            "Жестокое обращение с детьми",
-            "Незаконные интимные услуги",
-            "Жестокое обращение с животными",
-            "Интимные изображения без согласия",
-            "Порнографический контент",
-            "Другие незаконные материалы",
-        ],
-        "Незаконные товары и услуги": [
-            "Оружие",
-            "Наркотики, психоактивные вещества",
-            "Подделка документов",
-            "Фальшивомонетничество",
-            "Вредоносное ПО, средства взлома",
-            "Контрафактные товары",
-            "Другие товары и услуги",
-            "Секс-услуги / интимные предложения",
-            "Работа кладменом / закладки",
-        ],
-    },
-}
-CATEGORIES["link"] = CATEGORIES["account"]
-
-
-def make_report_text(method: str, category: str, sub: str) -> str:
-    # Шерлок / Воид / Вектор для ботов
-    if method == "bot":
-        low = sub.lower()
-        if "шерлок" in low:
-            return random.choice(PROBIT_TEXTS["sherlock"])
-        if "воид" in low or "void" in low:
-            return random.choice(PROBIT_TEXTS["void"])
-        if "вектор" in low:
-            return random.choice(PROBIT_TEXTS["vector"])
-
-    key_map = {
-        "Насилие": "violence",
-        "Спам": "spam",
-        "Нарушение авторских прав": "copyright",
-        "Мошенничество": "scam",
-        "Персональные данные": "personal_data",
-        "Порнографические материалы": "pornography",
-        "Незаконные товары и услуги": "drugs",
-    }
-    key = key_map.get(category, "other")
-
-    if method == "bot":
-        base = BOT_REPORT_TEXTS.get(key, BOT_REPORT_TEXTS["other"])
-    elif method == "account":
-        base = MESSAGE_REPORT_TEXTS.get(key, MESSAGE_REPORT_TEXTS["other"])
-    else:
-        base = MESSAGE_REPORT_TEXTS.get(key, MESSAGE_REPORT_TEXTS["other"])
-
-    return f"[{category} / {sub}] {base}"
+            "Организованная преступно
