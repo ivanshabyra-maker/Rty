@@ -72,19 +72,18 @@ def _parse_link(target: str):
 
 
 async def resolve_username(client, username: str):
-    """Возвращает объект пользователя/чата или бросает понятную ошибку."""
     username = username.lstrip("@")
     last_err = None
     for attempt in range(3):
         try:
             users = await client.get_users(username)
             if not users:
-                last_err = Exception("empty users list (username not found or geo-blocked)")
+                last_err = Exception("empty users list")
                 await asyncio.sleep(1 + attempt)
                 continue
             return users
         except IndexError:
-            last_err = Exception("empty users list (username not found or geo-blocked)")
+            last_err = Exception("empty users list")
         except Exception as e:
             last_err = e
         await asyncio.sleep(1 + attempt)
@@ -128,16 +127,15 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         log.info("target=%r → username=%r msg_id=%r method=%r", target, username, msg_id, method)
 
         if not username:
-            return False, "bad link (no username)", "err"
+            return False, "bad link", "err"
 
-        if method == "link" and msg_id is None:
-            return False, "link method but no msg_id", "err"
-
-        user = await resolve_username(client, username)
+        await resolve_username(client, username)
         await _warm_peer(client, username)
         peer = await _to_input_peer(client, username)
 
         if method == "link":
+            if msg_id is None:
+                return False, "no msg_id", "err"
             await client.invoke(functions.messages.Report(
                 peer=peer,
                 id=[msg_id],
