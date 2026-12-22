@@ -8,15 +8,13 @@ ADMIN_IDS = [8535786832]
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Railway Volume монтируется в /app/data
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-# сессии лежат в /app/sessions (как у тебя сейчас)
+# Папка с сессиями. Если ты залил их в репу в папку sessions:
 SESSIONS_DIR = BASE_DIR / "sessions"
 SESSIONS_DIR.mkdir(exist_ok=True)
 
-# баннеры/стикеры — на Volume
 BANNERS_DIR = DATA_DIR / "banners"
 BANNERS_DIR.mkdir(exist_ok=True)
 
