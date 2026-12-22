@@ -29,6 +29,7 @@ log = logging.getLogger("report")
 MAX_CONCURRENT = 2
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
+CONNECT_TIMEOUT = 15  # сек на подключение к прокси
 
 
 def list_sessions() -> list[Path]:
@@ -98,7 +99,6 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
                 message=text,
             ))
         else:
-            # ReportPeer для ботов / аккаунтов / каналов
             await client.invoke(functions.account.ReportPeerRequest(
                 peer=await client.resolve_peer(user.id),
                 reason=reason_for(category),
@@ -131,6 +131,43 @@ def progress_bar(done: int, total: int, width: int = 14) -> str:
     bar = "▰" * filled + "▱" * (width - filled)
     pct = int(done * 100 / total)
     return f"{bar} {pct}%"
+
+
+async def _try_connect(session_path: Path, proxy: dict, timeout: int) -> tuple[Client | None, str]:
+    """Пытается подключить сессию через прокси с таймаутом. Возвращает (client, error)."""
+    name = session_path.stem
+    label = proxy_label(proxy)
+    client = Client(
+        name=name,
+        api_id=API_ID,
+        api_hash=API_HASH,
+        workdir=str(SESSIONS_DIR),
+        proxy=proxy_to_pyrogram(proxy),
+        in_memory=False,
+        sleep_threshold=15,
+    )
+    try:
+        log.info("сессия %s → прокси %s", name, label)
+        await asyncio.wait_for(client.start(), timeout=timeout)
+        me = await client.get_me()
+        log.info("зашла %s (%s) под %s", name, getattr(me, "first_name", "?"), label)
+        return client, ""
+    except asyncio.TimeoutError:
+        err = f"timeout {timeout}s"
+        log.error("сессия %s / прокси %s: %s", name, label, err)
+        try:
+            await client.disconnect()
+        except Exception:
+            pass
+        return None, err
+    except Exception as e:
+        err = str(e)[:120]
+        log.error("сессия %s / прокси %s: %s", name, label, err)
+        try:
+            await client.disconnect()
+        except Exception:
+            pass
+        return None, err
 
 
 async def _worker(session_path, target, method, category, sub, counters, lock, sem, on_progress, total_sessions):
@@ -167,25 +204,13 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
         last_err = ""
         last_kind = ""
         connect_err = ""
+        client = None
 
         for proxy in proxies:
-            label = proxy_label(proxy)
-            client = Client(
-                name=name,
-                api_id=API_ID,
-                api_hash=API_HASH,
-                workdir=str(SESSIONS_DIR),
-                proxy=proxy_to_pyrogram(proxy),
-                in_memory=False,
-            )
-            started = False
+            client, connect_err = await _try_connect(session_path, proxy, CONNECT_TIMEOUT)
+            if client is None:
+                continue
             try:
-                log.info("сессия %s → прокси %s", name, label)
-                await client.start()
-                started = True
-                me = await client.get_me()
-                log.info("зашла %s (%s) под %s", name, me.first_name, label)
-
                 for n in range(1, REPORTS_PER_SESSION + 1):
                     text = make_report_text(method, category, sub)
                     ok, err, kind = await report_target(client, target, method, category, sub, text)
@@ -197,23 +222,20 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
                         last_kind = kind
                         break
                     await asyncio.sleep(random.uniform(*REPORT_DELAY))
-                break
+                connect_err = ""
+                break  # успешно отработали, выходим из перебора прокси
             except Exception as e:
-                connect_err = str(e)[:120]
-                log.error("сессия %s / прокси %s: %s", name, label, e)
-                try:
-                    if started or client.is_connected:
-                        await client.stop()
-                except Exception:
-                    pass
-                await asyncio.sleep(0.5)
-                continue
+                last_err = str(e)[:120]
+                last_kind = "err"
+                log.error("сессия %s / прокси %s: %s", name, proxy_label(proxy), last_err)
             finally:
                 try:
-                    if started or client.is_connected:
+                    if client.is_connected:
                         await client.stop()
                 except Exception:
                     pass
+                client = None
+                await asyncio.sleep(0.5)
 
         if connect_err and ok_count == 0 and fail_count == 0:
             fail_count = REPORTS_PER_SESSION
@@ -284,7 +306,7 @@ async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
     }
 
     if not proxies or not sessions:
-        log.error("нет прокси или сессий")
+        log.error("нет прокси или сессий (прокси=%d, сессий=%d)", len(proxies), len(sessions))
         return counters
 
     log.info("старт: %d прокси, %d сессий, цель=%s", len(proxies), len(sessions), target)
