@@ -29,7 +29,7 @@ log = logging.getLogger("report")
 MAX_CONCURRENT = 2
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
-CONNECT_TIMEOUT = 15  # сек на подключение к прокси
+CONNECT_TIMEOUT = 15
 
 
 def list_sessions() -> list[Path]:
@@ -67,11 +67,18 @@ async def resolve_username(client, username: str):
     last_err = None
     for attempt in range(3):
         try:
-            return await client.get_users(username)
+            res = await client.get_users(username)
+            if isinstance(res, list):
+                return res[0] if res else None
+            return res
         except Exception as e:
             last_err = e
+            s = str(e)
+            if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
+                return None
         await asyncio.sleep(1 + attempt)
-    raise last_err if last_err else Exception("resolve failed")
+    log.error("resolve %s: %s", username, last_err)
+    return None
 
 
 def reason_for(category: str):
@@ -90,17 +97,21 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
     try:
         username, msg_id = _parse_link(target)
         user = await resolve_username(client, username)
+        if not user:
+            return False, "UsernameNotOccupied", "skip"
+
+        peer = await client.resolve_peer(user.id)
 
         if method == "link" and msg_id:
             await client.invoke(functions.messages.ReportRequest(
-                peer=await client.resolve_peer(user.id),
+                peer=peer,
                 id=[msg_id],
                 reason=reason_for(category),
                 message=text,
             ))
         else:
             await client.invoke(functions.account.ReportPeerRequest(
-                peer=await client.resolve_peer(user.id),
+                peer=peer,
                 reason=reason_for(category),
                 message=text,
             ))
@@ -116,9 +127,11 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
             return False, "UsernameNotOccupied", "skip"
         log.error("rpc: %s", e)
         return False, s[:120], "err"
+    except IndexError:
+        return False, "UsernameNotOccupied", "skip"
     except Exception as e:
         s = str(e)
-        if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
+        if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s or "list index out of range" in s:
             return False, "UsernameNotOccupied", "skip"
         log.error("report: %s", e)
         return False, s[:120], "err"
@@ -134,7 +147,6 @@ def progress_bar(done: int, total: int, width: int = 14) -> str:
 
 
 async def _try_connect(session_path: Path, proxy: dict, timeout: int) -> tuple[Client | None, str]:
-    """Пытается подключить сессию через прокси с таймаутом. Возвращает (client, error)."""
     name = session_path.stem
     label = proxy_label(proxy)
     client = Client(
@@ -204,7 +216,6 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
         last_err = ""
         last_kind = ""
         connect_err = ""
-        client = None
 
         for proxy in proxies:
             client, connect_err = await _try_connect(session_path, proxy, CONNECT_TIMEOUT)
@@ -222,8 +233,9 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
                         last_kind = kind
                         break
                     await asyncio.sleep(random.uniform(*REPORT_DELAY))
-                connect_err = ""
-                break  # успешно отработали, выходим из перебора прокси
+                if last_kind in ("skip", "flood"):
+                    connect_err = ""
+                    break
             except Exception as e:
                 last_err = str(e)[:120]
                 last_kind = "err"
