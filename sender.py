@@ -1,5 +1,7 @@
+# sender.py
 import asyncio
 import logging
+import os
 import random
 import re
 import time
@@ -8,7 +10,6 @@ from pathlib import Path
 from pyrogram import Client
 from pyrogram.errors import FloodWait, RPCError
 from pyrogram.raw import functions
-from pyrogram.raw.functions.account import ReportPeer
 from pyrogram.raw.types import (
     InputReportReasonSpam,
     InputReportReasonViolence,
@@ -27,13 +28,10 @@ from texts import make_report_text
 
 log = logging.getLogger("report")
 
-MAX_CONCURRENT = 2
+MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
-CONNECT_TIMEOUT = 15
-
-# Кэш разрешённых сущностей, чтобы не дёргать get_users/get_chat для каждой сессии
-_ENTITY_CACHE: dict[str, object] = {}
+PEER_WARMUP_TIMEOUT = 8.0
 
 
 def list_sessions() -> list[Path]:
@@ -66,30 +64,24 @@ def _parse_link(target: str):
     return (t.lstrip("@"), None)
 
 
-async def resolve_target(client, username: str, method: str = ""):
+async def resolve_username(client, username: str):
     username = username.lstrip("@")
-    if username in _ENTITY_CACHE:
-        return _ENTITY_CACHE[username]
-
     last_err = None
-    fns = (client.get_users,) if method in ("bot", "account") else (client.get_chat, client.get_users)
     for attempt in range(3):
-        for fn in fns:
-            try:
-                res = await fn(username)
-                if isinstance(res, list):
-                    res = res[0] if res else None
-                if res:
-                    _ENTITY_CACHE[username] = res
-                return res
-            except Exception as e:
-                last_err = e
-                s = str(e)
-                if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
-                    continue
+        try:
+            return await client.get_users(username)
+        except Exception as e:
+            last_err = e
         await asyncio.sleep(1 + attempt)
-    log.error("resolve %s: %s", username, last_err)
-    return None
+    raise last_err if last_err else Exception("resolve failed")
+
+
+async def _warm_peer(client, username: str):
+    """Прогрев кэша пиров: без этого resolve_peer(user.id) даёт PEER_ID_INVALID."""
+    try:
+        await asyncio.wait_for(client.get_users(username), timeout=PEER_WARMUP_TIMEOUT)
+    except Exception as e:
+        log.debug("warm peer %s: %s", username, e)
 
 
 def reason_for(category: str):
@@ -107,21 +99,21 @@ def reason_for(category: str):
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
         username, msg_id = _parse_link(target)
-        entity = await resolve_target(client, username, method)
-        if not entity:
-            return False, "UsernameNotOccupied", "skip"
+        user = await resolve_username(client, username)
+        await _warm_peer(client, username)
 
-        peer = await client.resolve_peer(entity.id)
+        # резолвим пир по username, а не по user.id — иначе PEER_ID_INVALID
+        peer = await client.resolve_peer(username)
 
         if method == "link" and msg_id:
             await client.invoke(functions.messages.ReportRequest(
                 peer=peer,
                 id=[msg_id],
-                reason=reason_for(category),
+                option=reason_for(category),   # было reason=
                 message=text,
             ))
         else:
-            await client.invoke(ReportPeer(
+            await client.invoke(functions.account.ReportPeerRequest(
                 peer=peer,
                 reason=reason_for(category),
                 message=text,
@@ -136,14 +128,16 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         s = str(e)
         if "USERNAME_NOT_OCCUPIED" in s:
             return False, "UsernameNotOccupied", "skip"
+        if "PEER_ID_INVALID" in s:
+            return False, "PEER_ID_INVALID", "skip"
         log.error("rpc: %s", e)
         return False, s[:120], "err"
-    except IndexError:
-        return False, "UsernameNotOccupied", "skip"
     except Exception as e:
         s = str(e)
-        if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s or "list index out of range" in s:
+        if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
             return False, "UsernameNotOccupied", "skip"
+        if "PEER_ID_INVALID" in s:
+            return False, "PEER_ID_INVALID", "skip"
         log.error("report: %s", e)
         return False, s[:120], "err"
 
@@ -157,42 +151,6 @@ def progress_bar(done: int, total: int, width: int = 14) -> str:
     return f"{bar} {pct}%"
 
 
-async def _try_connect(session_path: Path, proxy: dict, timeout: int) -> tuple[Client | None, str]:
-    name = session_path.stem
-    label = proxy_label(proxy)
-    client = Client(
-        name=name,
-        api_id=API_ID,
-        api_hash=API_HASH,
-        workdir=str(SESSIONS_DIR),
-        proxy=proxy_to_pyrogram(proxy),
-        in_memory=False,
-        sleep_threshold=15,
-    )
-    try:
-        log.info("сессия %s → прокси %s", name, label)
-        await asyncio.wait_for(client.start(), timeout=timeout)
-        me = await client.get_me()
-        log.info("зашла %s (%s) под %s", name, getattr(me, "first_name", "?"), label)
-        return client, ""
-    except asyncio.TimeoutError:
-        err = f"timeout {timeout}s"
-        log.error("сессия %s / прокси %s: %s", name, label, err)
-        try:
-            await client.disconnect()
-        except Exception:
-            pass
-        return None, err
-    except Exception as e:
-        err = str(e)[:120]
-        log.error("сессия %s / прокси %s: %s", name, label, err)
-        try:
-            await client.disconnect()
-        except Exception:
-            pass
-        return None, err
-
-
 async def _worker(session_path, target, method, category, sub, counters, lock, sem, on_progress, total_sessions):
     async with sem:
         name = session_path.stem
@@ -201,7 +159,6 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
             async with lock:
                 counters["failed"] += REPORTS_PER_SESSION
                 counters["total_attempts"] += REPORTS_PER_SESSION
-                counters["total"] += 1
                 counters["err"] += 1
                 counters["done"] += 1
                 counters["lines"].append({
@@ -229,10 +186,23 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
         connect_err = ""
 
         for proxy in proxies:
-            client, connect_err = await _try_connect(session_path, proxy, CONNECT_TIMEOUT)
-            if client is None:
-                continue
+            label = proxy_label(proxy)
+            client = Client(
+                name=name,
+                api_id=API_ID,
+                api_hash=API_HASH,
+                workdir=str(SESSIONS_DIR),
+                proxy=proxy_to_pyrogram(proxy),
+                in_memory=False,
+            )
+            started = False
             try:
+                log.info("сессия %s → прокси %s", name, label)
+                await client.start()
+                started = True
+                me = await client.get_me()
+                log.info("зашла %s (%s) под %s", name, me.first_name, label)
+
                 for n in range(1, REPORTS_PER_SESSION + 1):
                     text = make_report_text(method, category, sub)
                     ok, err, kind = await report_target(client, target, method, category, sub, text)
@@ -244,27 +214,18 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
                         last_kind = kind
                         break
                     await asyncio.sleep(random.uniform(*REPORT_DELAY))
-
-                # Все жалобы ушли — выходим из перебора прокси, не жжём лимиты
-                if ok_count >= REPORTS_PER_SESSION:
-                    connect_err = ""
-                    break
-
-                if last_kind in ("skip", "flood"):
-                    connect_err = ""
-                    break
+                break
             except Exception as e:
-                last_err = str(e)[:120]
-                last_kind = "err"
-                log.error("сессия %s / прокси %s: %s", name, proxy_label(proxy), last_err)
+                connect_err = str(e)[:120]
+                log.error("сессия %s / прокси %s: %s", name, label, e)
+                await asyncio.sleep(0.5)
+                continue
             finally:
                 try:
-                    if client.is_connected:
+                    if started or getattr(client, "is_connected", False):
                         await client.stop()
                 except Exception:
                     pass
-                client = None
-                await asyncio.sleep(0.5)
 
         if connect_err and ok_count == 0 and fail_count == 0:
             fail_count = REPORTS_PER_SESSION
@@ -281,9 +242,9 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
         elif last_kind == "flood":
             status = "flood"
             reason = last_err
-        elif last_kind == "skip" or "UsernameNotOccupied" in last_err or "No user has" in last_err:
+        elif last_kind == "skip" or "UsernameNotOccupied" in last_err or "No user has" in last_err or "PEER_ID_INVALID" in last_err:
             status = "skip"
-            reason = "UsernameNotOccupied"
+            reason = last_err or "skip"
         else:
             status = "err"
             reason = last_err or connect_err or "неизвестно"
@@ -291,8 +252,7 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
         async with lock:
             counters["success"] += ok_count
             counters["failed"] += fail_count
-            counters["total_attempts"] += REPORTS_PER_SESSION
-            counters["total"] += 1
+            counters["total_attempts"] += ok_count + fail_count
             counters[status] += 1
             counters["done"] += 1
             counters["lines"].append({
@@ -312,7 +272,6 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
                 pass
 
         await asyncio.sleep(PRE_DISCONNECT_DELAY)
-        await asyncio.sleep(0.5)
 
 
 async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
@@ -321,7 +280,7 @@ async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
     counters = {
         "target": target,
         "reason": f"{category} / {sub}",
-        "total": 0,
+        "total": len(sessions),
         "total_attempts": 0,
         "success": 0,
         "failed": 0,
@@ -335,7 +294,7 @@ async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
     }
 
     if not proxies or not sessions:
-        log.error("нет прокси или сессий (прокси=%d, сессий=%d)", len(proxies), len(sessions))
+        log.error("нет прокси или сессий")
         return counters
 
     log.info("старт: %d прокси, %d сессий, цель=%s", len(proxies), len(sessions), target)
@@ -343,7 +302,6 @@ async def send_cycle(target, method, category, sub, on_progress=None) -> dict:
     sem = asyncio.Semaphore(MAX_CONCURRENT)
 
     total_sessions = len(sessions)
-    counters["total"] = total_sessions
 
     tasks = []
     for session_path in sessions:
@@ -385,6 +343,19 @@ async def check_all_sessions_valid():
     return invalid, summary
 
 
+async def _spambot_reply(client, timeout: float = 12.0) -> str | None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            async for msg in client.get_chat_history("SpamBot", limit=5):
+                if msg.text:
+                    return msg.text
+        except Exception:
+            pass
+        await asyncio.sleep(1.0)
+    return None
+
+
 async def check_all_sessions_spam():
     sessions = list_sessions()
     summary = []
@@ -399,12 +370,7 @@ async def check_all_sessions_spam():
                 summary.append(f"❌ {name} — не авторизована · {age}")
                 continue
             await client.send_message("SpamBot", "/start")
-            await asyncio.sleep(2.5)
-            reply = None
-            async for msg in client.get_chat_history("SpamBot", limit=5):
-                if msg.text:
-                    reply = msg.text
-                    break
+            reply = await _spambot_reply(client)
             if not reply:
                 summary.append(f"❌ {name} — нет ответа · {age}")
             else:
