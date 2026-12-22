@@ -62,20 +62,21 @@ def _parse_link(target: str):
     return (t.lstrip("@"), None)
 
 
-async def resolve_username(client, username: str):
+async def resolve_target(client, username: str):
     username = username.lstrip("@")
     last_err = None
     for attempt in range(3):
-        try:
-            res = await client.get_users(username)
-            if isinstance(res, list):
-                return res[0] if res else None
-            return res
-        except Exception as e:
-            last_err = e
-            s = str(e)
-            if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
-                return None
+        for fn in (client.get_chat, client.get_users):
+            try:
+                res = await fn(username)
+                if isinstance(res, list):
+                    return res[0] if res else None
+                return res
+            except Exception as e:
+                last_err = e
+                s = str(e)
+                if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
+                    continue
         await asyncio.sleep(1 + attempt)
     log.error("resolve %s: %s", username, last_err)
     return None
@@ -96,11 +97,11 @@ def reason_for(category: str):
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
         username, msg_id = _parse_link(target)
-        user = await resolve_username(client, username)
-        if not user:
+        entity = await resolve_target(client, username)
+        if not entity:
             return False, "UsernameNotOccupied", "skip"
 
-        peer = await client.resolve_peer(user.id)
+        peer = await client.resolve_peer(entity.id)
 
         if method == "link" and msg_id:
             await client.invoke(functions.messages.ReportRequest(
