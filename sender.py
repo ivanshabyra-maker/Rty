@@ -31,6 +31,7 @@ MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
 PEER_WARMUP_TIMEOUT = 8.0
+START_TIMEOUT = float(os.environ.get("START_TIMEOUT", "15"))
 
 
 def list_sessions() -> list[Path]:
@@ -110,7 +111,6 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
                 message=text,
             ))
         else:
-            # В Pyrogram это functions.account.ReportPeer (без Request)
             await client.invoke(functions.account.ReportPeer(
                 peer=peer,
                 reason=reason_for(category),
@@ -147,6 +147,16 @@ def progress_bar(done: int, total: int, width: int = 14) -> str:
     bar = "▰" * filled + "▱" * (width - filled)
     pct = int(done * 100 / total)
     return f"{bar} {pct}%"
+
+
+async def _start_client(client) -> tuple[bool, str]:
+    try:
+        await asyncio.wait_for(client.start(), timeout=START_TIMEOUT)
+        return True, ""
+    except asyncio.TimeoutError:
+        return False, f"timeout {START_TIMEOUT}s"
+    except Exception as e:
+        return False, str(e)[:120]
 
 
 async def _worker(session_path, target, method, category, sub, counters, lock, sem, on_progress, total_sessions):
@@ -196,7 +206,11 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
             started = False
             try:
                 log.info("сессия %s → прокси %s", name, label)
-                await client.start()
+                ok_start, err_start = await _start_client(client)
+                if not ok_start:
+                    connect_err = err_start
+                    log.error("сессия %s / прокси %s: %s", name, label, err_start)
+                    continue
                 started = True
                 me = await client.get_me()
                 log.info("зашла %s (%s) под %s", name, me.first_name, label)
