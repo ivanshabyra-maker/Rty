@@ -32,6 +32,9 @@ REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
 CONNECT_TIMEOUT = 15
 
+# Кэш разрешённых сущностей, чтобы не дёргать get_users/get_chat для каждой сессии
+_ENTITY_CACHE: dict[str, object] = {}
+
 
 def list_sessions() -> list[Path]:
     return sorted(SESSIONS_DIR.glob("*.session"))
@@ -65,6 +68,9 @@ def _parse_link(target: str):
 
 async def resolve_target(client, username: str, method: str = ""):
     username = username.lstrip("@")
+    if username in _ENTITY_CACHE:
+        return _ENTITY_CACHE[username]
+
     last_err = None
     fns = (client.get_users,) if method in ("bot", "account") else (client.get_chat, client.get_users)
     for attempt in range(3):
@@ -72,7 +78,9 @@ async def resolve_target(client, username: str, method: str = ""):
             try:
                 res = await fn(username)
                 if isinstance(res, list):
-                    return res[0] if res else None
+                    res = res[0] if res else None
+                if res:
+                    _ENTITY_CACHE[username] = res
                 return res
             except Exception as e:
                 last_err = e
@@ -236,6 +244,12 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
                         last_kind = kind
                         break
                     await asyncio.sleep(random.uniform(*REPORT_DELAY))
+
+                # Все жалобы ушли — выходим из перебора прокси, не жжём лимиты
+                if ok_count >= REPORTS_PER_SESSION:
+                    connect_err = ""
+                    break
+
                 if last_kind in ("skip", "flood"):
                     connect_err = ""
                     break
