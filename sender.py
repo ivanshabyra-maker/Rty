@@ -1,4 +1,3 @@
-# sender.py
 import asyncio
 import logging
 import os
@@ -77,7 +76,6 @@ async def resolve_username(client, username: str):
 
 
 async def _warm_peer(client, username: str):
-    """Прогрев кэша пиров: без этого resolve_peer(user.id) даёт PEER_ID_INVALID."""
     try:
         await asyncio.wait_for(client.get_users(username), timeout=PEER_WARMUP_TIMEOUT)
     except Exception as e:
@@ -102,18 +100,18 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         user = await resolve_username(client, username)
         await _warm_peer(client, username)
 
-        # резолвим пир по username, а не по user.id — иначе PEER_ID_INVALID
         peer = await client.resolve_peer(username)
 
         if method == "link" and msg_id:
             await client.invoke(functions.messages.ReportRequest(
                 peer=peer,
                 id=[msg_id],
-                option=reason_for(category),   # было reason=
+                option=reason_for(category),
                 message=text,
             ))
         else:
-            await client.invoke(functions.account.ReportPeerRequest(
+            # В Pyrogram это functions.account.ReportPeer (без Request)
+            await client.invoke(functions.account.ReportPeer(
                 peer=peer,
                 reason=reason_for(category),
                 message=text,
