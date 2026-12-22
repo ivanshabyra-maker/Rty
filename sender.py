@@ -57,7 +57,6 @@ def session_age_str(path: Path) -> str:
 
 
 def _parse_link(target: str):
-    """Возвращает (username, msg_id|None). Поддерживает t.me/name/123, t.me/name, @name."""
     if not target:
         return None, None
     target = target.strip()
@@ -73,11 +72,19 @@ def _parse_link(target: str):
 
 
 async def resolve_username(client, username: str):
+    """Возвращает объект пользователя/чата или бросает понятную ошибку."""
     username = username.lstrip("@")
     last_err = None
     for attempt in range(3):
         try:
-            return await client.get_users(username)
+            users = await client.get_users(username)
+            if not users:
+                last_err = Exception("empty users list (username not found or geo-blocked)")
+                await asyncio.sleep(1 + attempt)
+                continue
+            return users
+        except IndexError:
+            last_err = Exception("empty users list (username not found or geo-blocked)")
         except Exception as e:
             last_err = e
         await asyncio.sleep(1 + attempt)
@@ -92,7 +99,6 @@ async def _warm_peer(client, username: str):
 
 
 async def _to_input_peer(client, username: str):
-    """resolve_peer → InputPeerChannel / InputPeerChat / InputPeerUser."""
     resolved = await client.resolve_peer(username)
     if hasattr(resolved, "channel_id"):
         return InputPeerChannel(
@@ -131,8 +137,6 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         await _warm_peer(client, username)
         peer = await _to_input_peer(client, username)
 
-        log.info("peer=%r для %s", peer, username)
-
         if method == "link":
             await client.invoke(functions.messages.Report(
                 peer=peer,
@@ -162,13 +166,15 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         return False, s[:120], "err"
     except IndexError as e:
         log.error("INDEX ERROR target=%r: %s\n%s", target, e, traceback.format_exc())
-        return False, f"IndexError: {e}", "err"
+        return False, "empty users list", "skip"
     except Exception as e:
         s = str(e)
         if "USERNAME_NOT_OCCUPIED" in s or "No user has" in s:
             return False, "UsernameNotOccupied", "skip"
         if "PEER_ID_INVALID" in s:
             return False, "PEER_ID_INVALID", "skip"
+        if "empty users list" in s:
+            return False, "empty users list", "skip"
         log.error("report: %s\n%s", e, traceback.format_exc())
         return False, s[:120], "err"
 
@@ -287,7 +293,7 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
         elif last_kind == "flood":
             status = "flood"
             reason = last_err
-        elif last_kind == "skip" or "UsernameNotOccupied" in last_err or "No user has" in last_err or "PEER_ID_INVALID" in last_err:
+        elif last_kind == "skip" or "UsernameNotOccupied" in last_err or "No user has" in last_err or "PEER_ID_INVALID" in last_err or "empty users list" in last_err:
             status = "skip"
             reason = last_err or "skip"
         else:
