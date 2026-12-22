@@ -12,7 +12,7 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # Папка с сессиями. Если ты залил их в репу в папку sessions:
-SESSIONS_DIR = BASE_DIR / "sessions"
+SESSIONS_DIR = Path("/app/session")
 SESSIONS_DIR.mkdir(exist_ok=True)
 
 BANNERS_DIR = DATA_DIR / "banners"
