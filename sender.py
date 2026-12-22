@@ -19,6 +19,8 @@ from pyrogram.raw.types import (
     InputReportReasonIllegalDrugs,
     InputReportReasonPersonalDetails,
     InputReportReasonCopyright,
+    InputPeerChannel,
+    InputPeerChat,
 )
 
 from config import API_ID, API_HASH, SESSIONS_DIR, REPORTS_PER_SESSION
@@ -27,11 +29,11 @@ from texts import make_report_text
 
 log = logging.getLogger("report")
 
-MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
+MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "4"))
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
 PEER_WARMUP_TIMEOUT = 8.0
-START_TIMEOUT = float(os.environ.get("START_TIMEOUT", "15"))
+START_TIMEOUT = float(os.environ.get("START_TIMEOUT", "10"))
 
 
 def list_sessions() -> list[Path]:
@@ -54,14 +56,17 @@ def session_age_str(path: Path) -> str:
 
 
 def _parse_link(target: str):
-    m = re.search(r"(?:t\.me|telegram\.me)/([^/]+)/(\d+)", target)
+    """Возвращает (username, msg_id|None). Поддерживает t.me/name/123 и @name."""
+    m = re.search(r"(?:t\.me|telegram\.me)/([^/?#]+)/(\d+)", target)
     if m:
         return m.group(1), int(m.group(2))
-    m = re.search(r"(?:t\.me|telegram\.me)/([^/]+)", target)
+    m = re.search(r"(?:t\.me|telegram\.me)/([^/?#]+)", target)
     if m:
         return m.group(1), None
     t = target.strip()
-    return (t.lstrip("@"), None)
+    if t.startswith("@"):
+        return t[1:], None
+    return t, None
 
 
 async def resolve_username(client, username: str):
@@ -83,6 +88,19 @@ async def _warm_peer(client, username: str):
         log.debug("warm peer %s: %s", username, e)
 
 
+async def _to_input_peer(client, username: str):
+    """resolve_peer → InputPeerChannel / InputPeerChat / InputPeerUser."""
+    resolved = await client.resolve_peer(username)
+    if hasattr(resolved, "channel_id"):
+        return InputPeerChannel(
+            channel_id=resolved.channel_id,
+            access_hash=resolved.access_hash,
+        )
+    if hasattr(resolved, "chat_id"):
+        return InputPeerChat(chat_id=resolved.chat_id)
+    return resolved
+
+
 def reason_for(category: str):
     return {
         "Насилие": InputReportReasonViolence(),
@@ -98,16 +116,20 @@ def reason_for(category: str):
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
         username, msg_id = _parse_link(target)
+        if not username:
+            return False, "bad link", "err"
+
         user = await resolve_username(client, username)
         await _warm_peer(client, username)
+        peer = await _to_input_peer(client, username)
 
-        peer = await client.resolve_peer(username)
-
-        if method == "link" and msg_id:
-            await client.invoke(functions.messages.ReportRequest(
+        if method == "link":
+            if msg_id is None:
+                return False, "no msg_id in link", "err"
+            await client.invoke(functions.messages.Report(
                 peer=peer,
                 id=[msg_id],
-                option=reason_for(category),
+                reason=reason_for(category),
                 message=text,
             ))
         else:
