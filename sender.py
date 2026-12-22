@@ -8,6 +8,7 @@ from pathlib import Path
 from pyrogram import Client
 from pyrogram.errors import FloodWait, RPCError
 from pyrogram.raw import functions
+from pyrogram.raw.functions.account import ReportPeer
 from pyrogram.raw.types import (
     InputReportReasonSpam,
     InputReportReasonViolence,
@@ -62,11 +63,12 @@ def _parse_link(target: str):
     return (t.lstrip("@"), None)
 
 
-async def resolve_target(client, username: str):
+async def resolve_target(client, username: str, method: str = ""):
     username = username.lstrip("@")
     last_err = None
+    fns = (client.get_users,) if method in ("bot", "account") else (client.get_chat, client.get_users)
     for attempt in range(3):
-        for fn in (client.get_chat, client.get_users):
+        for fn in fns:
             try:
                 res = await fn(username)
                 if isinstance(res, list):
@@ -97,7 +99,7 @@ def reason_for(category: str):
 async def report_target(client, target, method, category, sub, text) -> tuple[bool, str, str]:
     try:
         username, msg_id = _parse_link(target)
-        entity = await resolve_target(client, username)
+        entity = await resolve_target(client, username, method)
         if not entity:
             return False, "UsernameNotOccupied", "skip"
 
@@ -111,7 +113,7 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
                 message=text,
             ))
         else:
-            await client.invoke(functions.account.ReportPeerRequest(
+            await client.invoke(ReportPeer(
                 peer=peer,
                 reason=reason_for(category),
                 message=text,
