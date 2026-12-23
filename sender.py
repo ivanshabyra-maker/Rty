@@ -30,7 +30,6 @@ from texts import make_report_text
 
 log = logging.getLogger("report")
 
-# Снижено до 2 — меньше конфликтов SQLite
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
@@ -73,19 +72,18 @@ def _parse_link(target: str):
 
 
 async def resolve_username(client, username: str):
-    """Резолвит username. Возвращает объект или бросает понятную ошибку."""
     username = username.lstrip("@")
     last_err = None
     for attempt in range(3):
         try:
             users = await client.get_users(username)
             if not users:
-                last_err = Exception("empty users list (geoban or not found)")
+                last_err = Exception("empty users list")
                 await asyncio.sleep(1 + attempt)
                 continue
             return users
         except IndexError:
-            last_err = Exception("empty users list (geoban or not found)")
+            last_err = Exception("empty users list")
         except Exception as e:
             last_err = e
         await asyncio.sleep(1 + attempt)
@@ -282,7 +280,7 @@ async def _worker(session_path, target, method, category, sub, counters, lock, s
             fail_count = REPORTS_PER_SESSION
 
         if connect_err and ok_count == 0:
-            status = "dead" if ("not authorized" in connect_err.lower() or "auth" in connect_err.lower()) else "err"
+            status = "dead" if ("not authorized" in connect_err.lower() or "auth" in connect_err.lower() or "AUTH_KEY" in connect_err) else "err"
             reason = f"подключение: {connect_err}"
         elif ok_count > 0 and fail_count == 0:
             status = "ok"
@@ -384,7 +382,13 @@ async def check_all_sessions_valid():
                 summary.append(f"❌ {name} — не авторизована · {age}")
                 invalid.append(s)
         except Exception as e:
-            summary.append(f"❌ {name} — {e} · {age}")
+            msg = str(e)
+            if "AUTH_KEY_UNREGISTERED" in msg:
+                summary.append(f"❌ {name} — DEAD (auth key unregistered) · {age}")
+            elif "FROZEN" in msg:
+                summary.append(f"❌ {name} — FROZEN (account frozen) · {age}")
+            else:
+                summary.append(f"❌ {name} — {msg[:80]} · {age}")
             invalid.append(s)
         finally:
             try:
@@ -418,21 +422,42 @@ async def check_all_sessions_spam():
             await client.connect()
             me = await client.get_me()
             if not me:
-                summary.append(f"❌ {name} — не авторизована · {age}")
+                summary.append(f"❌ {name} — DEAD (not authorized) · {age}")
                 continue
+
             await client.send_message("SpamBot", "/start")
             reply = await _spambot_reply(client)
+
             if not reply:
-                summary.append(f"❌ {name} — нет ответа · {age}")
-            else:
-                txt = reply.lower()
-                clean = any(k in txt for k in ("no limits", "не наложено", "хорошие новости", "free as a bird"))
-                if clean:
-                    summary.append(f"✅ {name} — чисто · {age}")
+                summary.append(f"❌ {name} — ERROR (no SpamBot reply) · {age}")
+                continue
+
+            txt = reply.lower()
+            if any(k in txt for k in ("no limits", "не наложено", "хорошие новости", "free as a bird")):
+                summary.append(f"✅ {name} — CLEAN · {age}")
+            elif "frozen" in txt or "заморожен" in txt or "verify" in txt:
+                summary.append(f"❌ {name} — FROZEN (account frozen) · {age}")
+            elif "spam" in txt or "спам" in txt:
+                date_line = ""
+                for line in reply.splitlines():
+                    if "until" in line.lower() or "до" in line.lower():
+                        date_line = line.strip()
+                        break
+                if date_line:
+                    summary.append(f"❌ {name} — TEMP_SPAM ({date_line}) · {age}")
                 else:
-                    summary.append(f"❌ {name} — блок · {age}")
+                    summary.append(f"❌ {name} — SPAM · {age}")
+            else:
+                summary.append(f"❓ {name} — UNKNOWN ({reply[:120].replace(chr(10), ' ')}) · {age}")
+
         except Exception as e:
-            summary.append(f"❌ {name} — {e}")
+            msg = str(e)
+            if "AUTH_KEY_UNREGISTERED" in msg:
+                summary.append(f"❌ {name} — DEAD (auth key unregistered) · {age}")
+            elif "FROZEN" in msg:
+                summary.append(f"❌ {name} — FROZEN (account frozen) · {age}")
+            else:
+                summary.append(f"❌ {name} — ERROR ({msg[:80]}) · {age}")
         finally:
             try:
                 await client.disconnect()
