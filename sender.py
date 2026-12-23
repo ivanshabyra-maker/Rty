@@ -20,6 +20,8 @@ from pyrogram.raw.types import (
     InputReportReasonIllegalDrugs,
     InputReportReasonPersonalDetails,
     InputReportReasonCopyright,
+    InputPeerChannel,
+    InputPeerChat,
 )
 
 from config import API_ID, API_HASH, SESSIONS_DIR, REPORTS_PER_SESSION
@@ -69,6 +71,44 @@ def _parse_link(target: str):
     return target, None
 
 
+async def resolve_username(client, username: str):
+    username = username.lstrip("@")
+    last_err = None
+    for attempt in range(3):
+        try:
+            users = await client.get_users(username)
+            if not users:
+                last_err = Exception("empty users list")
+                await asyncio.sleep(1 + attempt)
+                continue
+            return users
+        except IndexError:
+            last_err = Exception("empty users list")
+        except Exception as e:
+            last_err = e
+        await asyncio.sleep(1 + attempt)
+    raise last_err if last_err else Exception("resolve failed")
+
+
+async def _warm_peer(client, username: str):
+    try:
+        await asyncio.wait_for(client.get_users(username), timeout=PEER_WARMUP_TIMEOUT)
+    except Exception as e:
+        log.debug("warm peer %s: %s", username, e)
+
+
+async def _to_input_peer(client, username: str):
+    resolved = await client.resolve_peer(username)
+    if hasattr(resolved, "channel_id"):
+        return InputPeerChannel(
+            channel_id=resolved.channel_id,
+            access_hash=resolved.access_hash,
+        )
+    if hasattr(resolved, "chat_id"):
+        return InputPeerChat(chat_id=resolved.chat_id)
+    return resolved
+
+
 def reason_for(category: str):
     return {
         "Насилие": InputReportReasonViolence(),
@@ -89,7 +129,6 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
         if not username:
             return False, "bad link", "err"
 
-        # 1) получаем чат через get_chat — работает и для каналов/супергрупп
         try:
             chat = await asyncio.wait_for(client.get_chat(username), timeout=PEER_WARMUP_TIMEOUT)
         except asyncio.TimeoutError:
@@ -107,7 +146,6 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
             log.error("get_chat: %s", e)
             return False, s[:120], "err"
 
-        # 2) резолвим peer по ID чата
         try:
             peer = await client.resolve_peer(chat.id)
         except RPCError as e:
@@ -123,14 +161,13 @@ async def report_target(client, target, method, category, sub, text) -> tuple[bo
             log.error("resolve_peer: %s", e)
             return False, s[:120], "err"
 
-        # 3) жалоба
         if method == "link":
             if msg_id is None:
                 return False, "no msg_id", "err"
             await client.invoke(functions.messages.Report(
                 peer=peer,
                 id=[msg_id],
-                option=reason_for(category),
+                reason=reason_for(category),
                 message=text,
             ))
         else:
