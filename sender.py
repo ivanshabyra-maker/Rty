@@ -30,7 +30,8 @@ from texts import make_report_text
 
 log = logging.getLogger("report")
 
-MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "4"))
+# Снижено до 2 — меньше конфликтов SQLite
+MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
 PEER_WARMUP_TIMEOUT = 8.0
@@ -72,18 +73,19 @@ def _parse_link(target: str):
 
 
 async def resolve_username(client, username: str):
+    """Резолвит username. Возвращает объект или бросает понятную ошибку."""
     username = username.lstrip("@")
     last_err = None
     for attempt in range(3):
         try:
             users = await client.get_users(username)
             if not users:
-                last_err = Exception("empty users list")
+                last_err = Exception("empty users list (geoban or not found)")
                 await asyncio.sleep(1 + attempt)
                 continue
             return users
         except IndexError:
-            last_err = Exception("empty users list")
+            last_err = Exception("empty users list (geoban or not found)")
         except Exception as e:
             last_err = e
         await asyncio.sleep(1 + attempt)
