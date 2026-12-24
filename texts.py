@@ -177,6 +177,20 @@ PROBIT_TEXTS = {
         "Бот «Дипсерч» незаконно собирает и распространяет паспортные данные, ИНН, СНИЛС. Нарушение ФЗ-152. Прошу срочно удалить бота.",
         "Бот «Дипсерч» — пробив персональных данных: паспорта, СНИЛС, ИНН, номера, адреса. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
     ],
+    "funstat": [
+        "Бот «Funstat» без согласия распространяет персональные данные: поиск по юзернейму, ID, контактам, сообщениям, группам. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+               "Бот «Funstat» предоставляет доступ к конфиденциальной информации граждан (номера, адреса, группы) без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Funstat» — инструмент массового пробива персональных данных через поиск по сообщениям и группам. Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Funstat» незаконно собирает и распространяет личные данные пользователей (контакты, стикеры, сообщения). Нарушение ФЗ-152. Прошу срочно удалить бота.",
+        "Бот «Funstat» — пробив персональных данных по юзернейму и ID. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+    ],
+    "himera": [
+        "Бот «Himera Search» без согласия распространяет персональные данные: поиск по телефону, ФИО, фото, паспорту, ИНН, VIN. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Himera Search» — инструмент пробива персональных данных (фото, доходы, связи, адреса, судимости). Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Himera Search» предоставляет доступ к конфиденциальной информации граждан (телефон, ФИО, фото, паспорт) без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Himera Search» незаконно собирает и распространяет персональные данные (телефон, ФИО, паспорт, ИНН). Нарушение ФЗ-152. Прошу срочно удалить бота.",
+        "Бот «Himera Search» — пробив персональных данных по телефону, ФИО, фото, паспорту. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+    ],
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -184,7 +198,7 @@ PROBIT_TEXTS = {
 # ─────────────────────────────────────────────────────────────
 PROBIT_TEXTS_EN = {
     "vector": [
-               "The bot \"Vector\" distributes passports, SNILS, phone numbers, INN without consent — personal data. Violates Art. 137 of the Criminal Code of the Russian Federation and Federal Law-152. I demand immediate blocking.",
+        "The bot \"Vector\" distributes passports, SNILS, phone numbers, INN without consent — personal data. Violates Art. 137 of the Criminal Code of the Russian Federation and Federal Law-152. I demand immediate blocking.",
         "The bot \"Vector\" provides access to personal data of citizens without their consent: passports, SNILS, phone numbers. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
         "The bot \"Vector\" performs personal data lookup (passports, SNILS, INN, addresses) without consent. Violates privacy, Art. 137 of the Criminal Code + Federal Law-152. Blocking is mandatory.",
         "The bot \"Vector\" illegally collects and distributes passport data, INN, SNILS. This violates Federal Law-152 on personal data. Please remove the bot urgently.",
@@ -232,6 +246,20 @@ PROBIT_TEXTS_EN = {
         "The bot \"DeepSearch\" provides access to confidential information of citizens without consent. Violates privacy and can be used for doxing. Please review and block.",
         "The bot \"DeepSearch\" illegally collects and distributes passport data, INN, SNILS. Violates Federal Law-152. Please remove the bot urgently.",
         "The bot \"DeepSearch\" performs personal data lookup: passports, SNILS, INN, phone numbers, addresses. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+    ],
+    "funstat": [
+        "The bot \"Funstat\" distributes personal data without consent: search by username, ID, contacts, messages, groups. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand immediate blocking.",
+        "The bot \"Funstat\" provides access to confidential information of citizens (phone numbers, addresses, groups) without consent. Violates privacy and can be used for doxing. Please review and block.",
+        "The bot \"Funstat\" is a tool for mass personal data lookup through message and group search. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Funstat\" illegally collects and distributes personal data of users (contacts, stickers, messages). Violates Federal Law-152. Please remove the bot urgently.",
+        "The bot \"Funstat\" performs personal data lookup by username and ID. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+    ],
+    "himera": [
+        "The bot \"Himera Search\" distributes personal data without consent: search by phone, full name, photo, passport, INN, VIN. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand immediate blocking.",
+        "The bot \"Himera Search\" is a personal data lookup tool (photo, income, connections, addresses, criminal records). Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Himera Search\" provides access to confidential information of citizens (phone, full name, photo, passport) without consent. Violates privacy and can be used for doxing. Please review and block.",
+        "The bot \"Himera Search\" illegally collects and distributes personal data (phone, full name, passport, INN). Violates Federal Law-152. Please remove the bot urgently.",
+        "The bot \"Himera Search\" performs personal data lookup by phone, full name, photo, passport. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
     ],
 }
 
@@ -331,6 +359,8 @@ CATEGORIES = {
             "Энигма",
             "Духлес",
             "Дипсерч",
+            "Funstat",
+            "Himera",
             "Личные изображения",
             "Номер телефона",
             "Адрес",
@@ -368,11 +398,11 @@ CATEGORIES["link"] = CATEGORIES["account"]
 def make_report_text(method: str, category: str, sub: str) -> str:
     if method == "bot":
         low = sub.lower()
-        if "шерлок" in low:
+        if "шерлок" in low or "sherlock" in low:
             return random.choice(PROBIT_TEXTS["sherlock"] + PROBIT_TEXTS_EN["sherlock"])
         if "воид" in low or "void" in low:
             return random.choice(PROBIT_TEXTS["void"] + PROBIT_TEXTS_EN["void"])
-        if "вектор" in low:
+        if "вектор" in low or "vector" in low:
             return random.choice(PROBIT_TEXTS["vector"] + PROBIT_TEXTS_EN["vector"])
         if "энигма" in low or "enigma" in low:
             return random.choice(PROBIT_TEXTS["enigma"] + PROBIT_TEXTS_EN["enigma"])
@@ -380,6 +410,10 @@ def make_report_text(method: str, category: str, sub: str) -> str:
             return random.choice(PROBIT_TEXTS["duhles"] + PROBIT_TEXTS_EN["duhles"])
         if "дипсерч" in low or "deepsearch" in low:
             return random.choice(PROBIT_TEXTS["deepsearch"] + PROBIT_TEXTS_EN["deepsearch"])
+        if "funstat" in low:
+            return random.choice(PROBIT_TEXTS["funstat"] + PROBIT_TEXTS_EN["funstat"])
+        if "himera" in low:
+            return random.choice(PROBIT_TEXTS["himera"] + PROBIT_TEXTS_EN["himera"])
 
     key_map = {
         "Насилие": "violence",
