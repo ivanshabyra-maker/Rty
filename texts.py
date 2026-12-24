@@ -124,35 +124,115 @@ REASONS = {
 }
 
 # ─────────────────────────────────────────────────────────────
-# Пробив / Шерлок / Воид / Вектор (RU)
+# Пробив (RU) — с названием бота и законами
 # ─────────────────────────────────────────────────────────────
 PROBIT_TEXTS = {
     "vector": [
-        "Неправомерный доступ к персональным данным: бот без согласия распространяет паспорта, СНИЛС, номера, ИНН. Ст.137 УК РФ + ФЗ-152. Блокировка немедленная обязательна.",
-        "Бот распространяет без согласия паспорта, СНИЛС, номера, ИНН (персональные данные). Ст.137 УК РФ + ФЗ-152 требуют защиты конфиденциальности. Обязательна блокировка немедленная.",
-        "Конфиденциальность нарушена: бот распространяет паспорта, СНИЛС, номера, ИНН без согласия — это персональные данные. ФЗ-152 + Ст.137 УК РФ. Немедленная обязательна блокировка.",
-        "Бот без согласия распространяет паспорта, СНИЛС, номера, ИНН — персональные данные. Нарушена конфиденциальность. Ст.137 УК РФ + ФЗ-152. Блокировка немедленная обязательна."
+        "Бот «Вектор» без согласия распространяет паспорта, СНИЛС, номера, ИНН — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую немедленной блокировки.",
+        "Бот «Вектор» предоставляет доступ к персональным данным граждан без их согласия: паспорта, СНИЛС, номера телефонов. Это нарушение ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Вектор» осуществляет пробив персональных данных (паспорта, СНИЛС, ИНН, адреса) без согласия. Нарушение конфиденциальности, Ст. 137 УК РФ + ФЗ-152. Блокировка обязательна.",
+        "Бот «Вектор» незаконно собирает и распространяет паспортные данные, ИНН, СНИЛС. Это нарушение ФЗ-152 о персональных данных. Прошу срочно удалить бота.",
+        "Бот «Вектор» — инструмент массового пробива персональных данных. Паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую блокировки.",
+        "Бот «Вектор» без согласия выдаёт паспорта, СНИЛС, номера, ИНН, адреса — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Прошу заблокировать.",
+        "Бот «Вектор» — пробив персональных данных граждан. Через него можно получить конфиденциальную информацию (номера телефонов, адреса). Это нарушает право на приватность и может использоваться для доксинга. Прошу проверить и заблокировать.",
     ],
     "void": [
-        "Бот рекламирует и распространяет инструмент пробива персональных данных («ВОИД»). Нарушает ФЗ-152 и ст.137 УК РФ. Требую блокировки.",
-        "Бот используется для поиска персональных данных людей без их согласия. Это конфиденциальная информация, которая может включать в себя номера телефонов и другие частные сведения. Такие действия нарушают право на приватность и могут использоваться для доксинга и преследования. Прошу проверить этого бота и принять меры, включая его блокировку.",
-        "Бот рекламирует и распространяет инструмент массового пробива персональных данных («ВОИД»): паспорта, СНИЛС, ИНН, номера телефонов, адреса, авто, соцсети, биометрия по фото. Нарушает ФЗ-152 и ст.137 УК РФ. Требую немедленной блокировки.",
-        "Бот VOID пробивает паспорта, СНИЛС, ИНН, адреса без согласия. Нарушена конфиденциальность. Ст.137 УК РФ+152-ФЗ. Блокировка немедленная!",
-        "Бот VOID (пробив) без согласия выдаёт паспорта, СНИЛС, номера, ИНН, адреса — персональные данные. Нарушение ст.137 УК РФ и ФЗ-152. Требую блокировки.",
-        "Бот-пробив VOID без согласия распространяет паспорта, СНИЛС, номера, ИНН, адреса, авто-данные — персональные данные. Нарушена конфиденциальность. Ст.137 УК РФ + ФЗ-152. Блокировка обязательна немедленно.",
-        "Бот предоставляет доступ к персональным данным людей без их согласия. Через него возможно получить конфиденциальную информацию, включая номера телефонов и другие частные сведения. Подобные действия нарушают право на приватность и могут быть использованы для доксинга и преследования. Прошу провести проверку данного бота и принять соответствующие меры, вплоть до его блокировки."
+        "Бот «Воид» рекламирует и распространяет инструмент пробива персональных данных. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую блокировки.",
+        "Бот «Воид» используется для поиска персональных данных людей без их согласия: номера телефонов, адреса, другие частные сведения. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Воид» рекламирует инструмент массового пробива персональных данных: паспорта, СНИЛС, ИНН, номера телефонов, адреса, авто, соцсети, биометрия. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Воид» пробивает паспорта, СНИЛС, ИНН, адреса без согласия. Нарушена конфиденциальность. Ст. 137 УК РФ + ФЗ-152. Блокировка немедленная.",
+        "Бот «Воид» (пробив) без согласия выдаёт паспорта, СНИЛС, номера, ИНН, адреса — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+        "Бот «Воид» — пробив персональных данных: паспорта, СНИЛС, номера, ИНН, адреса, авто-данные. Нарушена конфиденциальность. Ст. 137 УК РФ + ФЗ-152. Блокировка обязательна.",
+        "Бот «Воид» предоставляет доступ к персональным данным людей без их согласия. Через него можно получить конфиденциальную информацию, включая номера телефонов и другие частные сведения. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
     ],
     "sherlock": [
-        "Бот рекламирует распространяет инструмент массового пробива персональных данных («Шерлок»): паспорта, СНИЛС, ИНН, номера телефонов, адреса, авто, соцсети, биометрия по фото. Нарушает Ф3-152 и ст.137 УК РФ. Требую немедленной блокировки.",
-        "Бот рекламирует инструмент «Шерлок» для массового пробива персональных данных, что нарушает ФЗ-152 и ст. 137 УК РФ. Прошу заблокировать.",
-        "Бот рекламирует и распространяет инструмент массового пробива персональных данных (шерлок): паспорта, снилс, ИИН, номера телефонов, адреса, авто, соц сети, биометрия по фото. Нарушает ФЗ-152 И СТ.137 УК РФ. Требую немедленной блокировки",
-        "Бот предоставляет данные людей без их согласия. Через него можно получить конфиденциальную информацию включая номера телефонов и другие частные сведения. Такие действия нарушают право на приватность и могут использоваться для доксинга и преследование. Прошу проверить этого бота и принять меры включая его блокировку!!",
-        "Здравствуйте. Прошу проверить бота на предмет нарушения правил Telegram. Конкретные нарушения: Доксинг, слив личной информации, нарушает ФЗ-152 и ст.137 УК РФ. Прошу принять меры в соответствии с условиями Telegram.",
-        "Добрый день, данный бот незаконно собирает паспортные данные, ИНН, СНИЛС, что нарушает ФЗ-152 о персональных данных, прошу срочно удалить его!",
-        "Здравствуйте, этот бот сливает данные людей, в том числе как номер телефона и другие персональные данные, пожалуйста быстрее удалите его!",
-        "Здравствуйте, этот бот сливает данные людей, пробивает ИНН, СНИЛС, номер телефона, что нарушает статью 137 УК РФ, пожалуйста удалите его!",
-        "Бот создан для поиска персональных данных (номер телефона, адрес, ФИО, и другая личная информация) по русским гражданам через взломанные базы данных. Удалите бота для доксинга за нарушения правил ToS Telegram, пожалуйста."
-    ]
+        "Бот «Шерлок» рекламирует и распространяет инструмент массового пробива персональных данных: паспорта, СНИЛС, ИНН, номера телефонов, адреса, авто, соцсети, биометрия. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Шерлок» — инструмент для массового пробива персональных данных. Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Шерлок» рекламирует и распространяет пробив персональных данных (паспорта, СНИЛС, ИНН, номера, адреса, соцсети, биометрия). Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Шерлок» предоставляет данные людей без их согласия. Через него можно получить конфиденциальную информацию, включая номера телефонов и другие частные сведения. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Здравствуйте. Прошу проверить бота «Шерлок» на предмет нарушения правил Telegram. Конкретные нарушения: доксинг, слив личной информации, нарушение ФЗ-152 и Ст. 137 УК РФ. Прошу принять меры.",
+        "Бот «Шерлок» незаконно собирает паспортные данные, ИНН, СНИЛС, что нарушает ФЗ-152 о персональных данных. Прошу срочно удалить бота.",
+        "Бот «Шерлок» сливает данные людей, в том числе номер телефона и другие персональные данные. Прошу удалить бота.",
+        "Бот «Шерлок» пробивает ИНН, СНИЛС, номер телефона, что нарушает Ст. 137 УК РФ. Прошу удалить бота.",
+        "Бот «Шерлок» создан для поиска персональных данных (номер телефона, адрес, ФИО) по русским гражданам через взломанные базы данных. Удалите бота за нарушения правил ToS Telegram.",
+    ],
+    "enigma": [
+        "Бот «Энигма» без согласия распространяет персональные данные: паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Энигма» — инструмент пробива персональных данных. Через него можно получить паспорта, СНИЛС, ИНН, адреса, номера телефонов. Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Энигма» предоставляет доступ к конфиденциальной информации граждан без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Энигма» незаконно собирает и распространяет паспортные данные, ИНН, СНИЛС. Нарушение ФЗ-152. Прошу срочно удалить бота.",
+        "Бот «Энигма» — пробив персональных данных: паспорта, СНИЛС, ИНН, номера, адреса. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+    ],
+    "duhles": [
+        "Бот «Духлес» без согласия распространяет персональные данные: паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Духлес» — инструмент пробива персональных данных. Через него можно получить паспорта, СНИЛС, ИНН, адреса, номера телефонов. Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Духлес» предоставляет доступ к конфиденциальной информации граждан без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Духлес» незаконно собирает и распространяет паспортные данные, ИНН, СНИЛС. Нарушение ФЗ-152. Прошу срочно удалить бота.",
+        "Бот «Духлес» — пробив персональных данных: паспорта, СНИЛС, ИНН, номера, адреса. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+    ],
+    "deepsearch": [
+        "Бот «Дипсерч» без согласия распространяет персональные данные: паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
+        "Бот «Дипсерч» — инструмент пробива персональных данных. Через него можно получить паспорта, СНИЛС, ИНН, адреса, номера телефонов. Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Дипсерч» предоставляет доступ к конфиденциальной информации граждан без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Дипсерч» незаконно собирает и распространяет паспортные данные, ИНН, СНИЛС. Нарушение ФЗ-152. Прошу срочно удалить бота.",
+        "Бот «Дипсерч» — пробив персональных данных: паспорта, СНИЛС, ИНН, номера, адреса. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+    ],
+}
+
+# ─────────────────────────────────────────────────────────────
+# Пробив (EN) — с названием бота и законами
+# ─────────────────────────────────────────────────────────────
+PROBIT_TEXTS_EN = {
+    "vector": [
+               "The bot \"Vector\" distributes passports, SNILS, phone numbers, INN without consent — personal data. Violates Art. 137 of the Criminal Code of the Russian Federation and Federal Law-152. I demand immediate blocking.",
+        "The bot \"Vector\" provides access to personal data of citizens without their consent: passports, SNILS, phone numbers. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Vector\" performs personal data lookup (passports, SNILS, INN, addresses) without consent. Violates privacy, Art. 137 of the Criminal Code + Federal Law-152. Blocking is mandatory.",
+        "The bot \"Vector\" illegally collects and distributes passport data, INN, SNILS. This violates Federal Law-152 on personal data. Please remove the bot urgently.",
+        "The bot \"Vector\" is a tool for mass personal data lookup. Passports, SNILS, INN, phone numbers, addresses. Violates Federal Law-152 and Art. 137 of the Criminal Code. I demand blocking.",
+        "The bot \"Vector\" distributes passports, SNILS, phone numbers, INN, addresses without consent — personal data. Violates Art. 137 of the Criminal Code and Federal Law-152. Please block it.",
+        "The bot \"Vector\" performs personal data lookup of citizens. It can be used to obtain confidential information (phone numbers, addresses). This violates privacy and can be used for doxing. Please review and block.",
+    ],
+    "void": [
+        "The bot \"Void\" advertises and distributes a personal data lookup tool. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand blocking.",
+        "The bot \"Void\" is used to search personal data of people without their consent: phone numbers, addresses, other private details. Violates privacy and can be used for doxing. Please review and block.",
+        "The bot \"Void\" advertises a tool for mass personal data lookup: passports, SNILS, INN, phone numbers, addresses, cars, social media, biometrics. Violates Federal Law-152 and Art. 137 of the Criminal Code. I demand immediate blocking.",
+        "The bot \"Void\" performs lookup of passports, SNILS, INN, addresses without consent. Privacy is violated. Art. 137 of the Criminal Code + Federal Law-152. Immediate blocking.",
+        "The bot \"Void\" (lookup) distributes passports, SNILS, phone numbers, INN, addresses without consent — personal data. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+        "The bot \"Void\" performs personal data lookup: passports, SNILS, phone numbers, INN, addresses, car data. Privacy is violated. Art. 137 of the Criminal Code + Federal Law-152. Blocking is mandatory.",
+        "The bot \"Void\" provides access to personal data of people without their consent. It can be used to obtain confidential information, including phone numbers and other private details. Violates privacy and can be used for doxing. Please review and block.",
+    ],
+    "sherlock": [
+        "The bot \"Sherlock\" advertises and distributes a tool for mass personal data lookup: passports, SNILS, INN, phone numbers, addresses, cars, social media, biometrics. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand immediate blocking.",
+        "The bot \"Sherlock\" is a tool for mass personal data lookup. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Sherlock\" advertises and distributes personal data lookup (passports, SNILS, INN, phone numbers, addresses, social media, biometrics). Violates Federal Law-152 and Art. 137 of the Criminal Code. I demand immediate blocking.",
+        "The bot \"Sherlock\" provides data of people without their consent. It can be used to obtain confidential information, including phone numbers and other private details. Violates privacy and can be used for doxing. Please review and block.",
+        "Hello. Please check the bot \"Sherlock\" for violations of Telegram rules. Specific violations: doxing, leaking personal information, violation of Federal Law-152 and Art. 137 of the Criminal Code. Please take action.",
+        "The bot \"Sherlock\" illegally collects passport data, INN, SNILS, which violates Federal Law-152 on personal data. Please remove the bot urgently.",
+        "The bot \"Sherlock\" leaks people's data, including phone numbers and other personal data. Please remove the bot.",
+        "The bot \"Sherlock\" performs lookup of INN, SNILS, phone numbers, which violates Art. 137 of the Criminal Code. Please remove the bot.",
+        "The bot \"Sherlock\" is designed to search personal data (phone number, address, full name) of Russian citizens through hacked databases. Remove the bot for violating Telegram ToS.",
+    ],
+    "enigma": [
+        "The bot \"Enigma\" distributes personal data without consent: passports, SNILS, INN, phone numbers, addresses. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand immediate blocking.",
+        "The bot \"Enigma\" is a personal data lookup tool. It can be used to obtain passports, SNILS, INN, addresses, phone numbers. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Enigma\" provides access to confidential information of citizens without consent. Violates privacy and can be used for doxing. Please review and block.",
+        "The bot \"Enigma\" illegally collects and distributes passport data, INN, SNILS. Violates Federal Law-152. Please remove the bot urgently.",
+        "The bot \"Enigma\" performs personal data lookup: passports, SNILS, INN, phone numbers, addresses. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+    ],
+    "duhles": [
+        "The bot \"Duhles\" distributes personal data without consent: passports, SNILS, INN, phone numbers, addresses. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand immediate blocking.",
+        "The bot \"Duhles\" is a personal data lookup tool. It can be used to obtain passports, SNILS, INN, addresses, phone numbers. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Duhles\" provides access to confidential information of citizens without consent. Violates privacy and can be used for doxing. Please review and block.",
+        "The bot \"Duhles\" illegally collects and distributes passport data, INN, SNILS. Violates Federal Law-152. Please remove the bot urgently.",
+        "The bot \"Duhles\" performs personal data lookup: passports, SNILS, INN, phone numbers, addresses. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+    ],
+    "deepsearch": [
+        "The bot \"DeepSearch\" distributes personal data without consent: passports, SNILS, INN, phone numbers, addresses. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand immediate blocking.",
+        "The bot \"DeepSearch\" is a personal data lookup tool. It can be used to obtain passports, SNILS, INN, addresses, phone numbers. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"DeepSearch\" provides access to confidential information of citizens without consent. Violates privacy and can be used for doxing. Please review and block.",
+        "The bot \"DeepSearch\" illegally collects and distributes passport data, INN, SNILS. Violates Federal Law-152. Please remove the bot urgently.",
+        "The bot \"DeepSearch\" performs personal data lookup: passports, SNILS, INN, phone numbers, addresses. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+    ],
 }
 
 PHISHING_TEXTS = [
@@ -248,6 +328,9 @@ CATEGORIES = {
             "Шерлок",
             "Воид",
             "Вектор",
+            "Энигма",
+            "Духлес",
+            "Дипсерч",
             "Личные изображения",
             "Номер телефона",
             "Адрес",
@@ -286,11 +369,17 @@ def make_report_text(method: str, category: str, sub: str) -> str:
     if method == "bot":
         low = sub.lower()
         if "шерлок" in low:
-            return random.choice(PROBIT_TEXTS["sherlock"])
+            return random.choice(PROBIT_TEXTS["sherlock"] + PROBIT_TEXTS_EN["sherlock"])
         if "воид" in low or "void" in low:
-            return random.choice(PROBIT_TEXTS["void"])
+            return random.choice(PROBIT_TEXTS["void"] + PROBIT_TEXTS_EN["void"])
         if "вектор" in low:
-            return random.choice(PROBIT_TEXTS["vector"])
+            return random.choice(PROBIT_TEXTS["vector"] + PROBIT_TEXTS_EN["vector"])
+        if "энигма" in low or "enigma" in low:
+            return random.choice(PROBIT_TEXTS["enigma"] + PROBIT_TEXTS_EN["enigma"])
+        if "духлес" in low or "duhles" in low:
+            return random.choice(PROBIT_TEXTS["duhles"] + PROBIT_TEXTS_EN["duhles"])
+        if "дипсерч" in low or "deepsearch" in low:
+            return random.choice(PROBIT_TEXTS["deepsearch"] + PROBIT_TEXTS_EN["deepsearch"])
 
     key_map = {
         "Насилие": "violence",
