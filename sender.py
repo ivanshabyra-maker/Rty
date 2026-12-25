@@ -36,6 +36,7 @@ PRE_DISCONNECT_DELAY = 1.5
 PEER_WARMUP_TIMEOUT = 8.0
 START_TIMEOUT = float(os.environ.get("START_TIMEOUT", "10"))
 SPAMBOT_TIMEOUT = float(os.environ.get("SPAMBOT_TIMEOUT", "12"))
+WORKER_CHECK_CONCURRENCY = int(os.environ.get("WORKER_CHECK_CONCURRENCY", "4"))
 
 
 def list_sessions() -> list[Path]:
@@ -493,3 +494,122 @@ async def check_all_sessions_spam():
     summary.extend(groups["ERROR"] or ["—"])
 
     return summary
+
+
+async def _check_one_target(session_name: str, target: str) -> tuple[str, str]:
+    client = Client(
+        name=session_name,
+        api_id=API_ID,
+        api_hash=API_HASH,
+        workdir=str(SESSIONS_DIR),
+        in_memory=False,
+    )
+    try:
+        await asyncio.wait_for(client.connect(), timeout=START_TIMEOUT)
+        me = await client.get_me()
+        if not me:
+            return "error", "not authorized"
+
+        username, _ = _parse_link(target)
+        if not username:
+            return "dead", "bad link"
+
+        try:
+            chat = await asyncio.wait_for(client.get_chat(username), timeout=PEER_WARMUP_TIMEOUT)
+            if chat:
+                return "alive", f"{chat.title or chat.id}"
+            return "dead", "get_chat returned None"
+        except RPCError as e:
+            s = str(e)
+            if "USERNAME_NOT_OCCUPIED" in s or "USERNAME_INVALID" in s:
+                return "dead", "UsernameNotOccupied"
+            return "error", s[:120]
+        except asyncio.TimeoutError:
+            return "error", "timeout"
+        except Exception as e:
+            return "error", str(e)[:120]
+    except Exception as e:
+        return "error", str(e)[:120]
+    finally:
+        try:
+            await client.disconnect()
+        except Exception:
+            pass
+
+
+async def check_worker_targets(workers: list[dict], concurrency: int = WORKER_CHECK_CONCURRENCY) -> list[dict]:
+    sessions = list_sessions()
+    session_names = [s.stem for s in sessions]
+    if not session_names:
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        return [
+            {**w, "check_status": "error", "check_reason": "no sessions", "check_time": now}
+            for w in workers
+        ]
+
+    sem = asyncio.Semaphore(concurrency)
+    result = []
+
+    async def worker_task(idx: int, w: dict):
+        async with sem:
+            session_name = session_names[idx % len(session_names)]
+            status, reason = await _check_one_target(session_name, w.get("target", ""))
+            result.append({
+                **w,
+                "check_status": status,
+                "check_reason": reason,
+                "check_time": time.strftime("%Y-%m-%d %H:%M:%S"),
+            })
+
+    tasks = [asyncio.create_task(worker_task(i, w)) for i, w in enumerate(workers)]
+    await asyncio.gather(*tasks)
+    result.sort(key=lambda x: x.get("time", 0))
+    return result
+
+
+
+def build_workers_report(workers: list[dict]) -> str:
+    lines = []
+    lines.append("📋 ПОЛНЫЙ СПИСОК ВОРКЕРОВ")
+    lines.append(f"Сформировано: {time.strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"Всего: {len(workers)}")
+    lines.append("=" * 60)
+
+    alive = [w for w in workers if w.get("check_status") == "alive"]
+    dead = [w for w in workers if w.get("check_status") == "dead"]
+    err = [w for w in workers if w.get("check_status") == "error"]
+
+    def _fmt(w: dict) -> str:
+        t = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(w.get("time", 0))) if w.get("time") else "—"
+        status_icon = {
+            "alive": "✅",
+            "dead": "❌",
+            "error": "⚠️",
+        }.get(w.get("check_status", "error"), "⚠️")
+        return (
+            f"{status_icon} {w.get('target', '—')}\n"
+            f"   Путь: {w.get('category', '—')} / {w.get('sub', '—')}\n"
+            f"   Метод: {w.get('method', '—')} | by: {w.get('by', '—')}\n"
+            f"   Время атаки: {t}\n"
+            f"   Проверка: {w.get('check_status', '—')} — {w.get('check_reason', '—')}\n"
+        )
+
+    lines.append("")
+    lines.append(f"✅ ЖИВЫЕ ({len(alive)})")
+    lines.append("-" * 60)
+    for w in alive:
+        lines.append(_fmt(w))
+
+    lines.append("")
+    lines.append(f"❌ УДАЛЁННЫЕ / НЕДОСТУПНЫЕ ({len(dead)})")
+    lines.append("-" * 60)
+    for w in dead:
+        lines.append(_fmt(w))
+
+    lines.append("")
+    lines.append(f"⚠️ ОШИБКИ ПРОВЕРКИ ({len(err)})")
+    lines.append("-" * 60)
+    for w in err:
+        lines.append(_fmt(w))
+
+    return "\n".join(lines)
