@@ -65,7 +65,7 @@ def main_menu(is_admin: bool):
         [Button.inline("🚀  Запуск", b"menu:attack"),
          Button.inline("👤  Профиль", b"menu:profile")],
         [Button.inline("ℹ️  Информация", b"menu:info"),
-         Button.inline("👥  Рефераль", b"menu:ref")],
+         Button.inline("👥  Рефералка", b"menu:ref")],
         [Button.inline("🎟  Промокод", b"menu:promo"),
          Button.inline("🛒  Покупка", b"menu:buy")],
     ]
@@ -128,7 +128,7 @@ def admin_menu():
         [Button.inline("📢  Каналы (ОП)", b"admin:channels"),
          Button.inline("📄  Логи", b"admin:logs")],
         [Button.inline("📡  Мониторинги", b"admin:monitors"),
-         Button.inline("📋  Воркеры", b"admin:workers")],
+         Button.inline("📢  Лог-канал", b"admin:log_channel")],
         [Button.inline("🏠  Главное меню", b"menu:main")],
     ]
 
