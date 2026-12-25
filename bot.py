@@ -25,7 +25,6 @@ import keyboards as kb
 from sender import (
     send_cycle, check_all_sessions_valid, check_all_sessions_spam,
     list_sessions, progress_bar,
-    check_worker_targets, build_workers_report,
 )
 from texts import CATEGORIES
 
@@ -51,6 +50,19 @@ else:
 state = {}
 last_invalid = {}
 last_attack = {}
+
+REPORT_TEXT_TEMPLATE = """📮 <b>Новый отчёт о запуске ({method_title})</b>
+
+└─⚙️ <b>Способ:</b> {method_label}
+└─🎯 <b>Цель:</b> {target}
+└─📄 <b>Причина:</b> {category}
+└─📌 <b>Текст:</b> 
+{text}
+└─👤 <b>Отправитель:</b> Скрыт
+
+🟢 <b>Успешно:</b> {success}
+🔴 <b>Ошибок:</b> {failed}
+⏰ <b>Время:</b> {time} (МСК)"""
 
 
 def fmt_sub(uid: int) -> str:
@@ -197,7 +209,7 @@ async def main_text():
         "🚀 <b>Запуск</b> — отправить жалобы\n"
         "👤 <b>Профиль</b> — подписка и статистика\n"
         "ℹ️ <b>Информация</b> — методы и правила\n"
-        "👥 <b>Рефераль</b> — пригласить друзей\n"
+        "👥 <b>Рефералка</b> — пригласить друзей\n"
         "🎟 <b>Промокод</b> — активировать код\n"
         "🛒 <b>Покупка</b> — продлить доступ"
     )
@@ -635,7 +647,7 @@ async def on_text(event):
   }}
   .summary div {{
     background: #111827;
-    padding: 10px 16px;
+        padding: 10px 16px;
     border-radius: 8px;
     font-size: 14px;
   }}
@@ -674,6 +686,27 @@ async def on_text(event):
             caption="<b>📄 Лог атаки</b>",
             parse_mode="html",
         )
+
+        log_channel = db.get_settings().get("log_channel", "").strip()
+        if log_channel:
+            method_label = {"bot": "Ботовый-снос", "account": "Аккаунт", "link": "Линк"}.get(method, method)
+            method_title = method_label
+            text_preview = make_preview_text(method, category, sub)
+            now_msk = time.strftime("%H:%M:%S", time.localtime(time.time() + 3 * 3600))
+            report = REPORT_TEXT_TEMPLATE.format(
+                method_title=method_title,
+                method_label=method_label,
+                target=text,
+                category=category,
+                text=text_preview,
+                success=counters["success"],
+                failed=counters["failed"],
+                time=now_msk,
+            )
+            try:
+                await bot.send_message(log_channel, report, parse_mode="html")
+            except Exception as e:
+                log.error("log channel send: %s", e)
         return
 
     if action == "promo":
@@ -746,6 +779,12 @@ async def on_text(event):
     if action == "admin_op_btn_text":
         db.set_setting("op_button_text", text)
         await event.reply(f"<b>✅ Текст кнопки ОП: {text}</b>", parse_mode="html")
+        state.pop(uid, None)
+        return
+
+    if action == "admin_log_channel":
+        db.set_setting("log_channel", text.strip())
+        await event.reply(f"<b>✅ Лог-канал установлен: {text.strip()}</b>", parse_mode="html")
         state.pop(uid, None)
         return
 
@@ -826,7 +865,7 @@ async def cb_ref(event):
     link = f"https://t.me/{me.username}?start=ref_{uid}"
     u = db.get_user(uid)
     text = (
-        "👥 <b>Реферальная система</b>\n"
+        "👥 <b>Рефералка</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n\n"
         f"👥 Приглашено: <b>{u['referrals']}</b>\n"
         "🎁 За каждые 7 рефералов: <b>+1 день</b>\n\n"
@@ -883,6 +922,7 @@ async def cb_admin(event):
     monitors = len(settings.get("monitors", {}))
     workers = len(settings.get("workers", []))
     op_on = "вкл" if settings.get("op_enabled", True) else "выкл"
+    log_ch = settings.get("log_channel", "") or "—"
     text = (
         "👑 <b>Админ-панель</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n\n"
@@ -890,6 +930,7 @@ async def cb_admin(event):
         f"🗂 Сессий: <b>{sessions}</b>\n"
         f"📋 Задачи: <b>{workers}</b>\n"
         f"📡 Мониторинги: <b>{monitors}</b>\n"
+        f"📢 Лог-канал: <b>{log_ch}</b>\n"
         f"🖼 Баннеры: <b>{banners}/7</b> | Каналы: <b>{channels}</b> | ОП: <b>{op_on}</b>"
     )
     await safe_edit(event, text, kb.admin_menu())
@@ -1183,6 +1224,7 @@ async def cb_op_toggle(event):
     await cb_channels(event)
 
 
+
 @bot.on(events.CallbackQuery(data=b"admin:op_btn_text"))
 async def cb_op_btn_text(event):
     if not admin_only(event):
@@ -1260,44 +1302,20 @@ async def cb_monitors(event):
     await safe_edit(event, text, buttons)
 
 
-@bot.on(events.CallbackQuery(data=b"admin:workers"))
-async def cb_workers(event):
+@bot.on(events.CallbackQuery(data=b"admin:log_channel"))
+async def cb_log_channel(event):
     if not admin_only(event):
         return
-
-    workers = db.get_settings().get("workers", [])
-    if not workers:
-        text = "<b>📋 Воркеры</b>\n\nПусто."
-        await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
-        return
-
+    state[event.sender_id] = {"await": "admin_log_channel"}
+    current = db.get_settings().get("log_channel", "") or "—"
     await safe_edit(
         event,
-        f"<b>⏳ Проверка {len(workers)} воркеров...</b>\n\nЭто может занять до минуты.",
+        f"<b>📢 Лог-канал</b>\n\n"
+        f"Текущий: <code>{current}</code>\n\n"
+        f"Отправь ID канала/чата (например <code>-1001234567890</code>) или @username. "
+        f"Бот должен быть админом в этом канале.",
         [[Button.inline("◀️  Назад", b"admin:main")]],
     )
-
-    checked = await check_worker_targets(workers, concurrency=4)
-    report = build_workers_report(checked)
-
-    path = BASE_DIR / "workers_report.txt"
-    path.write_text(report, encoding="utf-8")
-
-    alive = sum(1 for w in checked if w.get("check_status") == "alive")
-    dead = sum(1 for w in checked if w.get("check_status") == "dead")
-    err = sum(1 for w in checked if w.get("check_status") == "error")
-
-    text = (
-        f"<b>📋 Отчёт по воркерам</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"Всего: <b>{len(checked)}</b>\n"
-        f"✅ Живые: <b>{alive}</b>\n"
-        f"❌ Удалённые/недоступные: <b>{dead}</b>\n"
-        f"⚠️ Ошибки проверки: <b>{err}</b>\n\n"
-        f"<i>Полный список — в файле ниже.</i>"
-    )
-    await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
-    await bot.send_file(event.chat_id, str(path), caption="<b>📄 workers_report.txt</b>", parse_mode="html")
 
 
 async def check_target_alive(target: str, method: str) -> bool:
@@ -1387,4 +1405,4 @@ if __name__ == "__main__":
     try:
         bot.loop.run_until_complete(run_bot())
     except KeyboardInterrupt:
-        print("Остановлено пользователем")
+        print("Остановлено пользователем") 
