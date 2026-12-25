@@ -25,6 +25,7 @@ import keyboards as kb
 from sender import (
     send_cycle, check_all_sessions_valid, check_all_sessions_spam,
     list_sessions, progress_bar,
+    check_worker_targets, build_workers_report,
 )
 from texts import CATEGORIES
 
@@ -1263,19 +1264,40 @@ async def cb_monitors(event):
 async def cb_workers(event):
     if not admin_only(event):
         return
+
     workers = db.get_settings().get("workers", [])
     if not workers:
         text = "<b>📋 Воркеры</b>\n\nПусто."
-    else:
-        lines = [f"<b>📋 Воркеры (последние {len(workers[-30:])})</b>", ""]
-        for w in workers[-30:]:
-            lines.append(
-                f"• 🎯 {w['target']} — {fmt_time(w['time'])} | by <code>{w['by']}</code>"
-            )
-        text = "\n".join(lines)
-    if len(text) > 3500:
-        text = text[:3500] + "\n...обрезано"
+        await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
+        return
+
+    await safe_edit(
+        event,
+        f"<b>⏳ Проверка {len(workers)} воркеров...</b>\n\nЭто может занять до минуты.",
+        [[Button.inline("◀️  Назад", b"admin:main")]],
+    )
+
+    checked = await check_worker_targets(workers, concurrency=4)
+    report = build_workers_report(checked)
+
+    path = BASE_DIR / "workers_report.txt"
+    path.write_text(report, encoding="utf-8")
+
+    alive = sum(1 for w in checked if w.get("check_status") == "alive")
+    dead = sum(1 for w in checked if w.get("check_status") == "dead")
+    err = sum(1 for w in checked if w.get("check_status") == "error")
+
+    text = (
+        f"<b>📋 Отчёт по воркерам</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"Всего: <b>{len(checked)}</b>\n"
+        f"✅ Живые: <b>{alive}</b>\n"
+        f"❌ Удалённые/недоступные: <b>{dead}</b>\n"
+        f"⚠️ Ошибки проверки: <b>{err}</b>\n\n"
+        f"<i>Полный список — в файле ниже.</i>"
+    )
     await safe_edit(event, text, [[Button.inline("◀️  Назад", b"admin:main")]])
+    await bot.send_file(event.chat_id, str(path), caption="<b>📄 workers_report.txt</b>", parse_mode="html")
 
 
 async def check_target_alive(target: str, method: str) -> bool:
