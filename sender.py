@@ -35,6 +35,7 @@ REPORT_DELAY = (1.7, 1.7)
 PRE_DISCONNECT_DELAY = 1.5
 PEER_WARMUP_TIMEOUT = 8.0
 START_TIMEOUT = float(os.environ.get("START_TIMEOUT", "10"))
+SPAMBOT_TIMEOUT = float(os.environ.get("SPAMBOT_TIMEOUT", "12"))
 
 
 def list_sessions() -> list[Path]:
@@ -69,44 +70,6 @@ def _parse_link(target: str):
     if target.startswith("@"):
         return target[1:], None
     return target, None
-
-
-async def resolve_username(client, username: str):
-    username = username.lstrip("@")
-    last_err = None
-    for attempt in range(3):
-        try:
-            users = await client.get_users(username)
-            if not users:
-                last_err = Exception("empty users list")
-                await asyncio.sleep(1 + attempt)
-                continue
-            return users
-        except IndexError:
-            last_err = Exception("empty users list")
-        except Exception as e:
-            last_err = e
-        await asyncio.sleep(1 + attempt)
-    raise last_err if last_err else Exception("resolve failed")
-
-
-async def _warm_peer(client, username: str):
-    try:
-        await asyncio.wait_for(client.get_users(username), timeout=PEER_WARMUP_TIMEOUT)
-    except Exception as e:
-        log.debug("warm peer %s: %s", username, e)
-
-
-async def _to_input_peer(client, username: str):
-    resolved = await client.resolve_peer(username)
-    if hasattr(resolved, "channel_id"):
-        return InputPeerChannel(
-            channel_id=resolved.channel_id,
-            access_hash=resolved.access_hash,
-        )
-    if hasattr(resolved, "chat_id"):
-        return InputPeerChat(chat_id=resolved.chat_id)
-    return resolved
 
 
 def reason_for(category: str):
@@ -422,7 +385,7 @@ async def _spambot_reply(client, timeout: float = 12.0) -> str | None:
     while time.time() < deadline:
         try:
             async for msg in client.get_chat_history("SpamBot", limit=5):
-                if msg.text:
+                if msg.text and msg.text.strip() != "/start":
                     return msg.text
         except Exception:
             pass
@@ -432,7 +395,17 @@ async def _spambot_reply(client, timeout: float = 12.0) -> str | None:
 
 async def check_all_sessions_spam():
     sessions = list_sessions()
-    summary = []
+    groups = {
+        "CLEAN": [],
+        "SPAM": [],
+        "TEMP_SPAM": [],
+        "FROZEN": [],
+        "BANNED": [],
+        "NO_REPLY": [],
+        "DEAD": [],
+        "ERROR": [],
+    }
+
     for s in sessions:
         name = s.stem
         age = session_age_str(s)
@@ -441,21 +414,24 @@ async def check_all_sessions_spam():
             await client.connect()
             me = await client.get_me()
             if not me:
-                summary.append(f"❌ {name} — DEAD (not authorized) · {age}")
+                groups["DEAD"].append(f"❌ {name} — DEAD (not authorized) · {age}")
                 continue
 
             await client.send_message("SpamBot", "/start")
-            reply = await _spambot_reply(client)
+            reply = await _spambot_reply(client, timeout=SPAMBOT_TIMEOUT)
 
             if not reply:
-                summary.append(f"❌ {name} — ERROR (no SpamBot reply) · {age}")
+                groups["NO_REPLY"].append(f"❌ {name} — NO_REPLY (SpamBot did not answer) · {age}")
                 continue
 
             txt = reply.lower()
+
             if any(k in txt for k in ("no limits", "не наложено", "хорошие новости", "free as a bird")):
-                summary.append(f"✅ {name} — CLEAN · {age}")
+                groups["CLEAN"].append(f"✅ {name} — CLEAN · {age}")
             elif "frozen" in txt or "заморожен" in txt or "verify" in txt:
-                summary.append(f"❌ {name} — FROZEN (account frozen) · {age}")
+                groups["FROZEN"].append(f"❌ {name} — FROZEN (account frozen) · {age}")
+            elif "blocked" in txt or "violations" in txt or "заблокирован" in txt:
+                groups["BANNED"].append(f"❌ {name} — BANNED (account blocked) · {age}")
             elif "spam" in txt or "спам" in txt:
                 date_line = ""
                 for line in reply.splitlines():
@@ -463,23 +439,57 @@ async def check_all_sessions_spam():
                         date_line = line.strip()
                         break
                 if date_line:
-                    summary.append(f"❌ {name} — TEMP_SPAM ({date_line}) · {age}")
+                    groups["TEMP_SPAM"].append(f"❌ {name} — TEMP_SPAM ({date_line}) · {age}")
                 else:
-                    summary.append(f"❌ {name} — SPAM · {age}")
+                    groups["SPAM"].append(f"❌ {name} — SPAM · {age}")
             else:
-                summary.append(f"❓ {name} — UNKNOWN ({reply[:120].replace(chr(10), ' ')}) · {age}")
+                groups["ERROR"].append(f"❓ {name} — UNKNOWN ({reply[:120].replace(chr(10), ' ')}) · {age}")
 
         except Exception as e:
             msg = str(e)
             if "AUTH_KEY_UNREGISTERED" in msg:
-                summary.append(f"❌ {name} — DEAD (auth key unregistered) · {age}")
-            elif "FROZEN" in msg:
-                summary.append(f"❌ {name} — FROZEN (account frozen) · {age}")
+                groups["DEAD"].append(f"❌ {name} — DEAD (auth key unregistered) · {age}")
             else:
-                summary.append(f"❌ {name} — ERROR ({msg[:80]}) · {age}")
+                groups["ERROR"].append(f"❌ {name} — ERROR ({msg[:80]}) · {age}")
         finally:
             try:
                 await client.disconnect()
             except Exception:
                 pass
+
+    summary = []
+    summary.append("📊 Проверка СБ")
+    summary.append("")
+
+    summary.append(f"✅ CLEAN ({len(groups['CLEAN'])})")
+    summary.extend(groups["CLEAN"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❌ SPAM ({len(groups['SPAM'])})")
+    summary.extend(groups["SPAM"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❌ TEMP_SPAM ({len(groups['TEMP_SPAM'])})")
+    summary.extend(groups["TEMP_SPAM"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❌ FROZEN ({len(groups['FROZEN'])})")
+    summary.extend(groups["FROZEN"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❌ BANNED ({len(groups['BANNED'])})")
+    summary.extend(groups["BANNED"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❌ NO_REPLY ({len(groups['NO_REPLY'])})")
+    summary.extend(groups["NO_REPLY"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❌ DEAD ({len(groups['DEAD'])})")
+    summary.extend(groups["DEAD"] or ["—"])
+    summary.append("")
+
+    summary.append(f"❓ ERROR ({len(groups['ERROR'])})")
+    summary.extend(groups["ERROR"] or ["—"])
+
     return summary
