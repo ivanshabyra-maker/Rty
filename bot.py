@@ -26,7 +26,7 @@ from sender import (
     send_cycle, check_all_sessions_valid, check_all_sessions_spam,
     list_sessions, progress_bar,
 )
-from texts import CATEGORIES
+from texts import CATEGORIES, make_report_text
 
 root = logging.getLogger()
 root.setLevel(logging.INFO)
@@ -63,6 +63,13 @@ REPORT_TEXT_TEMPLATE = """📮 <b>Новый отчёт о запуске ({meth
 🟢 <b>Успешно:</b> {success}
 🔴 <b>Ошибок:</b> {failed}
 ⏰ <b>Время:</b> {time} (МСК)"""
+
+
+def make_preview_text(method: str, category: str, sub: str) -> str:
+    try:
+        return make_report_text(method, category, sub)
+    except Exception:
+        return f"[{category} / {sub}]"
 
 
 def fmt_sub(uid: int) -> str:
@@ -557,22 +564,27 @@ async def on_text(event):
         db.set_cooldown(uid, 1200)
         db.add_worker_record(text, method, category, sub, uid)
 
-        result = (
-            "✅ <b>Атака завершена</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n\n"
-            f"🎯 Цель: <code>{text}</code>\n"
-            f"📁 Путь: <b>{category} → {sub}</b>\n"
-            f"📦 Сессий: <b>{counters['total']}</b>\n\n"
-            f"📊 Успешно: <b>{counters['success']}</b>\n"
-            f"❌ Ошибок: <b>{counters['failed']}</b>\n"
-            f"📈 Всего: <b>{counters['total_attempts']}</b>\n\n"
-            "<i>Причина ошибок — в логах</i>"
+        method_label = {"bot": "Ботовый-снос", "account": "Аккаунт", "link": "Линк"}.get(method, method)
+        now_msk = time.strftime("%H:%M:%S", time.localtime(time.time() + 3 * 3600))
+
+        report = REPORT_TEXT_TEMPLATE.format(
+            method_title=method_label,
+            method_label=method_label,
+            target=text,
+            category=category,
+            text=make_preview_text(method, category, sub),
+            success=counters["success"],
+            failed=counters["failed"],
+            time=now_msk,
         )
+
         buttons = [
             [Button.inline("📡 Поставить на мониторинг", b"monitor_add")],
             [Button.inline("◀️  Назад", b"menu:attack")],
         ]
-        await msg.edit(result, buttons=buttons, parse_mode="html")
+
+        # пользователю — тот же формат, что и в канал
+        await msg.edit(report, buttons=buttons, parse_mode="html")
 
         rows_html = []
         for ln in counters["lines"]:
@@ -629,7 +641,7 @@ async def on_text(event):
   }}
   th {{
     background: #1f2937;
-    color: #93c5fd;
+        color: #93c5fd;
     padding: 10px;
     text-align: left;
     font-weight: 600;
@@ -647,7 +659,7 @@ async def on_text(event):
   }}
   .summary div {{
     background: #111827;
-        padding: 10px 16px;
+    padding: 10px 16px;
     border-radius: 8px;
     font-size: 14px;
   }}
@@ -689,20 +701,6 @@ async def on_text(event):
 
         log_channel = db.get_settings().get("log_channel", "").strip()
         if log_channel:
-            method_label = {"bot": "Ботовый-снос", "account": "Аккаунт", "link": "Линк"}.get(method, method)
-            method_title = method_label
-            text_preview = make_preview_text(method, category, sub)
-            now_msk = time.strftime("%H:%M:%S", time.localtime(time.time() + 3 * 3600))
-            report = REPORT_TEXT_TEMPLATE.format(
-                method_title=method_title,
-                method_label=method_label,
-                target=text,
-                category=category,
-                text=text_preview,
-                success=counters["success"],
-                failed=counters["failed"],
-                time=now_msk,
-            )
             try:
                 await bot.send_message(log_channel, report, parse_mode="html")
             except Exception as e:
@@ -1224,7 +1222,6 @@ async def cb_op_toggle(event):
     await cb_channels(event)
 
 
-
 @bot.on(events.CallbackQuery(data=b"admin:op_btn_text"))
 async def cb_op_btn_text(event):
     if not admin_only(event):
@@ -1405,4 +1402,4 @@ if __name__ == "__main__":
     try:
         bot.loop.run_until_complete(run_bot())
     except KeyboardInterrupt:
-        print("Остановлено пользователем") 
+        print("Остановлено пользователем")
