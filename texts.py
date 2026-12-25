@@ -179,7 +179,7 @@ PROBIT_TEXTS = {
     ],
     "funstat": [
         "Бот «Funstat» без согласия распространяет персональные данные: поиск по юзернейму, ID, контактам, сообщениям, группам. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
-               "Бот «Funstat» предоставляет доступ к конфиденциальной информации граждан (номера, адреса, группы) без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+                "Бот «Funstat» предоставляет доступ к конфиденциальной информации граждан (номера, адреса, группы) без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
         "Бот «Funstat» — инструмент массового пробива персональных данных через поиск по сообщениям и группам. Нарушает ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
         "Бот «Funstat» незаконно собирает и распространяет личные данные пользователей (контакты, стикеры, сообщения). Нарушение ФЗ-152. Прошу срочно удалить бота.",
         "Бот «Funstat» — пробив персональных данных по юзернейму и ID. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
@@ -190,6 +190,11 @@ PROBIT_TEXTS = {
         "Бот «Himera Search» предоставляет доступ к конфиденциальной информации граждан (телефон, ФИО, фото, паспорт) без согласия. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
         "Бот «Himera Search» незаконно собирает и распространяет персональные данные (телефон, ФИО, паспорт, ИНН). Нарушение ФЗ-152. Прошу срочно удалить бота.",
         "Бот «Himera Search» — пробив персональных данных по телефону, ФИО, фото, паспорту. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
+    ],
+    "universal": [
+        "Бот создан для поиска персональных данных (номер телефона, адрес, ФИО, и другая личная информация) по русским гражданам через взломанные базы данных. Удалите бота для доксинга за нарушения правил ToS Telegram, пожалуйста.",
+        "Данный бот распространяет персональные данные пользователей, включая ИНН, СНИЛС, паспортные данные, адреса проживания и номера телефонов. Прошу провести проверку и незамедлительно заблокировать этого бота.",
+        "Данный бот сливает персональные данные паспортов, снилс, номера, инн. Нарушает ст.137 УК РФ и ФЗ-152 и ТОС. Требую немедленно заблокировать!",
     ],
 }
 
@@ -260,6 +265,30 @@ PROBIT_TEXTS_EN = {
         "The bot \"Himera Search\" provides access to confidential information of citizens (phone, full name, photo, passport) without consent. Violates privacy and can be used for doxing. Please review and block.",
         "The bot \"Himera Search\" illegally collects and distributes personal data (phone, full name, passport, INN). Violates Federal Law-152. Please remove the bot urgently.",
         "The bot \"Himera Search\" performs personal data lookup by phone, full name, photo, passport. Violates Art. 137 of the Criminal Code and Federal Law-152. I demand blocking.",
+    ],
+    "universal": [
+        "The bot is designed to search personal data (phone number, address, full name, and other personal information) of Russian citizens through hacked databases. Remove the bot for doxing for violating Telegram ToS, please.",
+        "This bot distributes personal data of users, including INN, SNILS, passport data, residential addresses, and phone numbers. Please conduct an investigation and immediately block this bot.",
+        "This bot leaks personal data: passports, SNILS, phone numbers, INN. Violates Art. 137 of the Criminal Code of the Russian Federation and Federal Law-152 and ToS. I demand immediate blocking!",
+    ],
+}
+
+# ─────────────────────────────────────────────────────────────
+# Link-метод / Незаконные товары и услуги (наркотики)
+# ─────────────────────────────────────────────────────────────
+LINK_TEXTS = {
+    "drugs": [
+        "Данная публикация представляет собой спам-рекламу сбыта наркотиков с использованием кастомных эмодзи для обхода автоматических фильтров. В тексте открыто предлагаются запрещённые вещества и приём заказов в ЛС. Это создаёт прямую угрозу безопасности пользователей. Прошу оперативно отреагировать и удалить сообщение!",
+        "This user is engaged in the illegal trafficking of controlled substances and prescription medications in a public Telegram chat. Specifically, the account advertises mephedrone, alpha-PVP, hashish, cannabis, and Pregabalin (Lyrica), offering anonymous dead-drop delivery and accepting cryptocurrency payments. This is a severe violation of local laws and Telegram's Terms of Service. Please investigate and permanently suspend this account.",
+        "This user is selling narcotics. Please check this message immediately and take action as soon as possible.",
+    ],
+}
+
+LINK_TEXTS_EN = {
+    "drugs": [
+        "This publication is spam advertising the sale of drugs using custom emoji to bypass automatic filters. The text openly offers prohibited substances and accepts orders in PM. This poses a direct threat to user safety. Please react promptly and delete the message!",
+        "Данный пользователь занимается незаконным оборотом наркотических и психотропных веществ в публичном чате Telegram. В частности, аккаунт рекламирует мефедрон, альфа-PVP, гашиш, каннабис и прегабалин (Лирику), предлагает анонимную закладку и принимает оплату криптовалютой. Это серьёзное нарушение местного законодательства и правил Telegram. Прошу провести проверку и навсегда заблокировать этот аккаунт.",
+        "Данный пользователь продаёт наркотики. Проверьте это сообщение немедленно и примите меры как можно скорее.",
     ],
 }
 
@@ -396,24 +425,20 @@ CATEGORIES["link"] = CATEGORIES["account"]
 # Сборка текста жалобы
 # ─────────────────────────────────────────────────────────────
 def make_report_text(method: str, category: str, sub: str) -> str:
-    if method == "bot":
+    # link + drugs — отдельные тексты
+    if method == "link" and category == "Незаконные товары и услуги":
+        pool = LINK_TEXTS["drugs"] + LINK_TEXTS_EN["drugs"]
+        return random.choice(pool)
+
+    # боты-пробив
+    if method == "bot" and category == "Персональные данные":
         low = sub.lower()
-        if "шерлок" in low or "sherlock" in low:
-            return random.choice(PROBIT_TEXTS["sherlock"] + PROBIT_TEXTS_EN["sherlock"])
-        if "воид" in low or "void" in low:
-            return random.choice(PROBIT_TEXTS["void"] + PROBIT_TEXTS_EN["void"])
-        if "вектор" in low or "vector" in low:
-            return random.choice(PROBIT_TEXTS["vector"] + PROBIT_TEXTS_EN["vector"])
-        if "энигма" in low or "enigma" in low:
-            return random.choice(PROBIT_TEXTS["enigma"] + PROBIT_TEXTS_EN["enigma"])
-        if "духлес" in low or "duhles" in low:
-            return random.choice(PROBIT_TEXTS["duhles"] + PROBIT_TEXTS_EN["duhles"])
-        if "дипсерч" in low or "deepsearch" in low:
-            return random.choice(PROBIT_TEXTS["deepsearch"] + PROBIT_TEXTS_EN["deepsearch"])
-        if "funstat" in low:
-            return random.choice(PROBIT_TEXTS["funstat"] + PROBIT_TEXTS_EN["funstat"])
-        if "himera" in low:
-            return random.choice(PROBIT_TEXTS["himera"] + PROBIT_TEXTS_EN["himera"])
+        for key in ("шерлок", "воид", "вектор", "энигма", "духлес", "дипсерч", "funstat", "himera"):
+            if key in low:
+                base = PROBIT_TEXTS.get(key, [])
+                en = PROBIT_TEXTS_EN.get(key, [])
+                if base or en:
+                    return random.choice(base + en + PROBIT_TEXTS["universal"] + PROBIT_TEXTS_EN["universal"])
 
     key_map = {
         "Насилие": "violence",
