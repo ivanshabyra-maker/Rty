@@ -1,5 +1,5 @@
 # ============================================================
-# keyboards.py
+# keyboards.py — кнопки бота (Telethon, без HTML в кнопках)
 # ============================================================
 from telethon.tl.custom import Button
 from texts import CATEGORIES
@@ -65,7 +65,7 @@ def cat_emoji(cat: str) -> str:
 
 def main_menu(is_admin: bool):
     rows = [
-        [Button.inline("🚀  Запуск", b"menu:attack"),
+        [Button.inline("🚀  Запуск атаки", b"menu:attack"),
          Button.inline("👤  Профиль", b"menu:profile")],
         [Button.inline("ℹ️  Информация", b"menu:info"),
          Button.inline("👥  Рефералка", b"menu:ref")],
@@ -112,7 +112,7 @@ def subcategories_menu(method: str, cat_idx: int):
 def buy_menu():
     rows = []
     for i, (label, stars, usd, link) in enumerate(BUY_TIERS):
-        rows.append([Button.inline(f"{label} — ⭐️ {stars} / {usd}", f"buy:{i}".encode())])
+        rows.append([Button.inline(f"💎  {label}  —  ⭐️ {stars}  /  ${usd}", f"buy:{i}".encode())])
     rows.append([Button.inline("◀️  Назад", b"menu:main")])
     return rows
 
@@ -127,7 +127,7 @@ def admin_menu():
          Button.inline("➖  Забрать подписку", b"admin:revoke_sub")],
         [Button.inline("👑  Выдать Админа", b"admin:make_admin"),
          Button.inline("🎟  Промокод", b"admin:promo")],
-        [Button.inline("🖼  Баннер", b"admin:banner"),
+        [Button.inline("🖼  Баннер меню", b"admin:banner"),
          Button.inline("🎨  Стикер приветствия", b"admin:sticker")],
         [Button.inline("📢  Каналы (ОП)", b"admin:channels"),
          Button.inline("📄  Логи", b"admin:logs")],
@@ -149,6 +149,6 @@ def give_days_menu(target_uid: int):
     ]
     rows = []
     for label, days in opts:
-        rows.append([Button.inline(label, f"givedays:{target_uid}:{days}".encode())])
+        rows.append([Button.inline(f"📅  {label}", f"givedays:{target_uid}:{days}".encode())])
     rows.append([Button.inline("◀️  Назад", b"admin:main")])
     return rows
