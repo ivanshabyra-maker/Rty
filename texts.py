@@ -15,6 +15,8 @@ CHANNEL_TEXTS = {
     "gamble":   "Канал ведёт нелегальную азартную деятельность без лицензии. Прошу заблокировать.",
     "fake":     "Канал распространяет поддельные документы. Прошу заблокировать.",
     "copyright":"Канал распространяет чужой контент без разрешения правообладателя. Прошу заблокировать.",
+    "child_abuse": "Канал систематически распространяет файлы с детской порнографией (CSAM), включая видео и фото несовершеннолетних. Нарушает п. 3.1 правил Telegram (telegram.org/tos) и ст. 242.1 УК РФ. Требую немедленной блокировки канала.",
+    "personal_data": "Канал систематически публикует персональные данные третьих лиц без их согласия: номера телефонов, адреса, паспортные данные, ФИО и фотографии. Действия квалифицируются как доксинг и нарушают правила Telegram (telegram.org/tos), а также законодательство о защите персональных данных. Требую немедленной блокировки канала и удаления всех материалов.",
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -23,10 +25,10 @@ CHANNEL_TEXTS = {
 MESSAGE_REPORT_TEXTS = {
     "scam": "This is a scam account. The user contacted me offering a guaranteed investment opportunity with huge returns. I sent money via cryptocurrency, and after that, they stopped responding and blocked me. This is fraud and needs to be investigated. Please ban this account immediately.",
     "spam": "This account is spamming me constantly with promotional messages. I never subscribed to anything, and I have already asked them to stop, but they ignore my requests. This is a clear violation of Telegram's anti-spam policy. Please take action against this account.",
-    "drugs": "This account is selling illegal narcotics. They openly advertise drugs with prices and payment instructions. This is not just a violation of Telegram's rules — it is a serious crime. Please investigate and ban this account.",
+    "drugs": "Пользователь является оператором наркоторговли. Публикует прайсы на Альфа-Кристалл, Меф, Героин, Лирику с ценами в USDT. Координирует сбыт. Нарушает правила Telegram (telegram.org/tos). Требую блокировки аккаунта",
     "violence": "This account is posting violent content and making direct threats against specific individuals. Their messages are aggressive and disturbing. Please remove this content and ban the account immediately.",
     "pornography": "This account is sharing explicit pornographic content without any age restrictions. The material is graphic and inappropriate for a public platform. I request that you remove this content and take appropriate action against the user.",
-    "child_abuse": "URGENT: This account is distributing child sexual abuse material. This is not a violation — it's a crime. I request immediate intervention: remove the content, delete the account, and report the user to the relevant authorities.",
+    "child_abuse": "URGENT: Этот человек систематически распространяет файлы с детской порнографией (CSAM), включая видео и фото несовершеннолетних. Нарушает п. 3.1 правил Telegram (telegram.org/tos) и ст. 242.1 УК РФ. Требую немедленной блокировки данного человека.",
     "personal_data": "This account has published my personal information without my consent. My phone number, address, and other private details are now publicly available. I demand that you remove the content and block the user to prevent further harm.",
     "copyright": "This user is distributing my copyrighted content without permission. I am the rightful owner, and I have not given them any authorization. This is copyright infringement, and I request that you remove the material and block the account.",
     "other": "This account is engaging in serious misconduct that violates Telegram's Terms of Service. Their actions are harmful, disruptive, and inappropriate. Please review the account and take the necessary action.",
@@ -74,10 +76,10 @@ BOT_REPORT_TEXTS_EN = {
 MESSAGE_REPORT_TEXTS_EN = {
     "scam": "This account is engaged in fraud. The user contacted me offering a guaranteed investment with huge returns. I sent money via cryptocurrency and was blocked. This is wire fraud under 18 U.S.C. § 1343 and violates Telegram's ToS. Please ban this account.",
     "spam": "This account is spamming me with unsolicited promotional messages despite my requests to stop. This violates Telegram's anti-spam policy and the CAN-SPAM Act. Please take action.",
-    "drugs": "This account is selling illegal narcotics and openly advertising prices and payment instructions. This is a criminal offense under 21 U.S.C. § 841. Please investigate and ban.",
+    "drugs": "The user is a drug trafficking operator. Publishes price lists for Alpha-PVP, Mephedrone, Heroin, Lyrica with prices in USDT. Coordinates distribution. Violates Telegram rules (telegram.org/tos). I demand account blocking.",
     "violence": "This account is posting violent content and making direct threats against individuals. This violates Telegram's rules and constitutes criminal threats under 18 U.S.C. § 875(c). Please remove and ban.",
     "pornography": "This account is sharing explicit pornographic content without age restrictions. This violates Telegram's rules and 18 U.S.C. § 2257. Please remove and take action.",
-    "child_abuse": "URGENT: This account is distributing child sexual abuse material (CSAM). This is a crime under 18 U.S.C. § 2251 and UK Protection of Children Act 1978. I request immediate removal and referral to authorities.",
+    "child_abuse": "URGENT: This account is systematically distributing child sexual abuse material (CSAM), including videos and photos of minors. Violates Telegram rules (telegram.org/tos) and Art. 242.1 of the Criminal Code of the Russian Federation. I demand immediate blocking of this person.",
     "personal_data": "This account published my personal information without consent. My phone number, address, and private details are now public. This violates GDPR and 18 U.S.C. § 1028. Please remove and block.",
     "copyright": "This user is distributing my copyrighted content without permission. This is copyright infringement under the DMCA (17 U.S.C. § 512). Please remove the material and block the account.",
     "other": "This account is engaging in serious misconduct that violates Telegram's Terms of Service. Their actions are harmful and disruptive. Please review and take action.",
@@ -135,6 +137,23 @@ PROBIT_TEXTS = {
         "Бот «Вектор» — инструмент массового пробива персональных данных. Паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую блокировки.",
         "Бот «Вектор» без согласия выдаёт паспорта, СНИЛС, номера, ИНН, адреса — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Прошу заблокировать.",
         "Бот «Вектор» — пробив персональных данных граждан. Через него можно получить конфиденциальную информацию (номера телефонов, адреса). Это нарушает право на приватность и может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Вектор» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+        "Бот «Вектор» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+    ],
+    "скальп": [
+        "Бот «Скальп» без согласия распространяет паспорта, СНИЛС, номера, ИНН — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую немедленной блокировки.",
+        "Бот «Скальп» предоставляет доступ к персональным данным граждан без их согласия: паспорта, СНИЛС, номера телефонов. Это нарушение ФЗ-152 и Ст. 137 УК РФ. Прошу заблокировать.",
+        "Бот «Скальп» осуществляет пробив персональных данных (паспорта, СНИЛС, ИНН, адреса) без согласия. Нарушение конфиденциальности, Ст. 137 УК РФ + ФЗ-152. Блокировка обязательна.",
+        "Бот «Скальп» незаконно собирает и распространяет паспортные данные, ИНН, СНИЛС. Это нарушение ФЗ-152 о персональных данных. Прошу срочно удалить бота.",
+        "Бот «Скальп» — инструмент массового пробива персональных данных. Паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую блокировки.",
+        "Бот «Скальп» без согласия выдаёт паспорта, СНИЛС, номера, ИНН, адреса — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Прошу заблокировать.",
+        "Бот «Скальп» — пробив персональных данных граждан. Через него можно получить конфиденциальную информацию (номера телефонов, адреса). Это нарушает право на приватность и может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Скальп» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+        "Бот «Скальп» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+    ],
+    "доксинг": [
+        "Бот предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+        "Бот предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
     ],
     "void": [
         "Бот «Воид» рекламирует и распространяет инструмент пробива персональных данных. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую блокировки.",
@@ -144,6 +163,8 @@ PROBIT_TEXTS = {
         "Бот «Воид» (пробив) без согласия выдаёт паспорта, СНИЛС, номера, ИНН, адреса — персональные данные. Нарушение Ст. 137 УК РФ и ФЗ-152. Требую блокировки.",
         "Бот «Воид» — пробив персональных данных: паспорта, СНИЛС, номера, ИНН, адреса, авто-данные. Нарушена конфиденциальность. Ст. 137 УК РФ + ФЗ-152. Блокировка обязательна.",
         "Бот «Воид» предоставляет доступ к персональным данным людей без их согласия. Через него можно получить конфиденциальную информацию, включая номера телефонов и другие частные сведения. Нарушает право на приватность, может использоваться для доксинга. Прошу проверить и заблокировать.",
+        "Бот «Воид» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+        "Бот «Воид» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
     ],
     "sherlock": [
         "Бот «Шерлок» рекламирует и распространяет инструмент массового пробива персональных данных: паспорта, СНИЛС, ИНН, номера телефонов, адреса, авто, соцсети, биометрия. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
@@ -155,6 +176,8 @@ PROBIT_TEXTS = {
         "Бот «Шерлок» сливает данные людей, в том числе номер телефона и другие персональные данные. Прошу удалить бота.",
         "Бот «Шерлок» пробивает ИНН, СНИЛС, номер телефона, что нарушает Ст. 137 УК РФ. Прошу удалить бота.",
         "Бот «Шерлок» создан для поиска персональных данных (номер телефона, адрес, ФИО) по русским гражданам через взломанные базы данных. Удалите бота за нарушения правил ToS Telegram.",
+        "Бот «Шерлок» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+        "Бот «Шерлок» предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
     ],
     "enigma": [
         "Бот «Энигма» без согласия распространяет персональные данные: паспорта, СНИЛС, ИНН, номера, адреса. Нарушает ФЗ-152 и Ст. 137 УК РФ. Требую немедленной блокировки.",
@@ -195,6 +218,8 @@ PROBIT_TEXTS = {
         "Бот создан для поиска персональных данных (номер телефона, адрес, ФИО, и другая личная информация) по русским гражданам через взломанные базы данных. Удалите бота для доксинга за нарушения правил ToS Telegram, пожалуйста.",
         "Данный бот распространяет персональные данные пользователей, включая ИНН, СНИЛС, паспортные данные, адреса проживания и номера телефонов. Прошу провести проверку и незамедлительно заблокировать этого бота.",
         "Данный бот сливает персональные данные паспортов, снилс, номера, инн. Нарушает ст.137 УК РФ и ФЗ-152 и ТОС. Требую немедленно заблокировать!",
+        "Бот предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
+        "Бот предоставляет персональные данные без авторизации и согласия владельцев. Выдаёт информацию по первому запросу. Прямое нарушение приватности. Нарушает правила Telegram (telegram.org/tos). Требую блокировки бота и аккаунта администратора.",
     ],
 }
 
@@ -210,6 +235,15 @@ PROBIT_TEXTS_EN = {
         "The bot \"Vector\" is a tool for mass personal data lookup. Passports, SNILS, INN, phone numbers, addresses. Violates Federal Law-152 and Art. 137 of the Criminal Code. I demand blocking.",
         "The bot \"Vector\" distributes passports, SNILS, phone numbers, INN, addresses without consent — personal data. Violates Art. 137 of the Criminal Code and Federal Law-152. Please block it.",
         "The bot \"Vector\" performs personal data lookup of citizens. It can be used to obtain confidential information (phone numbers, addresses). This violates privacy and can be used for doxing. Please review and block.",
+    ],
+    "скальп": [
+        "The bot \"Skalp\" distributes passports, SNILS, phone numbers, INN without consent — personal data. Violates Art. 137 of the Criminal Code of the Russian Federation and Federal Law-152. I demand immediate blocking.",
+        "The bot \"Skalp\" provides access to personal data of citizens without their consent: passports, SNILS, phone numbers. Violates Federal Law-152 and Art. 137 of the Criminal Code. Please block it.",
+        "The bot \"Skalp\" performs personal data lookup (passports, SNILS, INN, addresses) without consent. Violates privacy, Art. 137 of the Criminal Code + Federal Law-152. Blocking is mandatory.",
+        "The bot \"Skalp\" illegally collects and distributes passport data, INN, SNILS. This violates Federal Law-152 on personal data. Please remove the bot urgently.",
+        "The bot \"Skalp\" is a tool for mass personal data lookup. Passports, SNILS, INN, phone numbers, addresses. Violates Federal Law-152 and Art. 137 of the Criminal Code. I demand blocking.",
+        "The bot \"Skalp\" distributes passports, SNILS, phone numbers, INN, addresses without consent — personal data. Violates Art. 137 of the Criminal Code and Federal Law-152. Please block it.",
+        "The bot \"Skalp\" performs personal data lookup of citizens. It can be used to obtain confidential information (phone numbers, addresses). This violates privacy and can be used for doxing. Please review and block.",
     ],
     "void": [
         "The bot \"Void\" advertises and distributes a personal data lookup tool. Violates Federal Law-152 and Art. 137 of the Criminal Code of the Russian Federation. I demand blocking.",
@@ -270,6 +304,8 @@ PROBIT_TEXTS_EN = {
         "The bot is designed to search personal data (phone number, address, full name, and other personal information) of Russian citizens through hacked databases. Remove the bot for doxing for violating Telegram ToS, please.",
         "This bot distributes personal data of users, including INN, SNILS, passport data, residential addresses, and phone numbers. Please conduct an investigation and immediately block this bot.",
         "This bot leaks personal data: passports, SNILS, phone numbers, INN. Violates Art. 137 of the Criminal Code of the Russian Federation and Federal Law-152 and ToS. I demand immediate blocking!",
+        "The bot provides personal data without authorization and consent of the owners. It provides information on the first request. Direct violation of privacy. Violates Telegram rules (telegram.org/tos). I demand blocking of the bot and the administrator's account.",
+        "The bot provides personal data without authorization and consent of the owners. It provides information on the first request. Direct violation of privacy. Violates Telegram rules (telegram.org/tos). I demand blocking of the bot and the administrator's account.",
     ],
 }
 
@@ -385,6 +421,7 @@ CATEGORIES = {
             "Шерлок",
             "Воид",
             "Вектор",
+            "Скальп",
             "Энигма",
             "Духлес",
             "Дипсерч",
@@ -438,8 +475,8 @@ def make_report_text(method: str, category: str, sub: str) -> str:
             "Спам": "spam",
             "Нарушение авторских прав": "copyright",
             "Мошенничество": "scam",
-            "Персональные данные": "priv",
-            "Порнографические материалы": "porn",
+            "Персональные данные": "personal_data",
+            "Порнографические материалы": "child_abuse",
             "Незаконные товары и услуги": "drugs",
         }
         key = key_map.get(category, "other")
@@ -448,7 +485,7 @@ def make_report_text(method: str, category: str, sub: str) -> str:
     # боты-пробив
     if method == "bot" and category == "Персональные данные":
         low = sub.lower()
-        for key in ("шерлок", "воид", "вектор", "энигма", "духлес", "дипсерч", "funstat", "himera"):
+        for key in ("шерлок", "воид", "вектор", "скальп", "доксинг", "энигма", "духлес", "дипсерч", "funstat", "himera"):
             if key in low:
                 base = PROBIT_TEXTS.get(key, [])
                 en = PROBIT_TEXTS_EN.get(key, [])
