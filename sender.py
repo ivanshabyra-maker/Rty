@@ -8,7 +8,7 @@ import traceback
 from pathlib import Path
 
 from pyrogram import Client
-from pyrogram.errors import FloodWait, RPCError, SessionPasswordNeededError
+from pyrogram.errors import FloodWait, RPCError
 from pyrogram.raw import functions
 from pyrogram.raw.types import (
     InputReportReasonSpam,
@@ -364,16 +364,14 @@ async def check_all_sessions_valid():
             in_memory=False,
         )
         try:
-            # start() выполняет полную авторизацию, точно видно жива сессия или нет
             await client.start()
             me = await client.get_me()
             summary.append(f"✅ {name} — {me.first_name} (@{me.username or me.id}) · {age}")
-        except SessionPasswordNeededError:
-            summary.append(f"⚠️ {name} — 2FA (требуется пароль) · {age}")
-            invalid.append(s)
         except Exception as e:
             msg = str(e)
-            if "AUTH_KEY_UNREGISTERED" in msg:
+            if "SESSION_PASSWORD_NEEDED" in msg or "Session password needed" in msg:
+                summary.append(f"⚠️ {name} — 2FA (требуется пароль) · {age}")
+            elif "AUTH_KEY_UNREGISTERED" in msg:
                 summary.append(f"❌ {name} — DEAD (auth key unregistered) · {age}")
             elif "SESSION_REVOKED" in msg:
                 summary.append(f"❌ {name} — DEAD (session revoked) · {age}")
