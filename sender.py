@@ -8,7 +8,7 @@ import traceback
 from pathlib import Path
 
 from pyrogram import Client
-from pyrogram.errors import FloodWait, RPCError
+from pyrogram.errors import FloodWait, RPCError, SessionPasswordNeededError
 from pyrogram.raw import functions
 from pyrogram.raw.types import (
     InputReportReasonSpam,
@@ -356,29 +356,46 @@ async def check_all_sessions_valid():
     for s in sessions:
         name = s.stem
         age = session_age_str(s)
-        client = Client(name=name, api_id=API_ID, api_hash=API_HASH, workdir=str(SESSIONS_DIR), in_memory=False)
+        client = Client(
+            name=name,
+            api_id=API_ID,
+            api_hash=API_HASH,
+            workdir=str(SESSIONS_DIR),
+            in_memory=False,
+        )
         try:
-            await client.connect()
+            # start() выполняет полную авторизацию, точно видно жива сессия или нет
+            await client.start()
             me = await client.get_me()
-            if me:
-                summary.append(f"✅ {name} — {me.first_name} (@{me.username or me.id}) · {age}")
-            else:
-                summary.append(f"❌ {name} — не авторизована · {age}")
-                invalid.append(s)
+            summary.append(f"✅ {name} — {me.first_name} (@{me.username or me.id}) · {age}")
+        except SessionPasswordNeededError:
+            summary.append(f"⚠️ {name} — 2FA (требуется пароль) · {age}")
+            invalid.append(s)
         except Exception as e:
             msg = str(e)
             if "AUTH_KEY_UNREGISTERED" in msg:
                 summary.append(f"❌ {name} — DEAD (auth key unregistered) · {age}")
+            elif "SESSION_REVOKED" in msg:
+                summary.append(f"❌ {name} — DEAD (session revoked) · {age}")
+            elif "USER_DEACTIVATED" in msg:
+                summary.append(f"❌ {name} — DEAD (account deactivated) · {age}")
             elif "FROZEN" in msg:
                 summary.append(f"❌ {name} — FROZEN (account frozen) · {age}")
+            elif "PHONE_CODE_INVALID" in msg or "PHONE_CODE_EXPIRED" in msg:
+                summary.append(f"⚠️ {name} — код неверен/просрочен · {age}")
+            elif "FLOOD_WAIT" in msg:
+                summary.append(f"⏳ {name} — flood wait · {age}")
             else:
                 summary.append(f"❌ {name} — {msg[:80]} · {age}")
             invalid.append(s)
         finally:
             try:
-                await client.disconnect()
+                await client.stop()
             except Exception:
-                pass
+                try:
+                    await client.disconnect()
+                except Exception:
+                    pass
     return invalid, summary
 
 
